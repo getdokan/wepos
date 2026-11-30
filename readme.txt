@@ -36,7 +36,7 @@ If you run a single retail shop, a grocery store, or a multi-outlet business, we
 * Barcode scanner support
 * Real-time inventory updates
 * Advanced reports and analytics
-* Outlet and cashier management
+* Outlet and cashier management(pro)
 * Receipt printing and customization
 * Light, Dark, and System display modes
 * Fractional quantity product support
@@ -55,8 +55,6 @@ The free version of wePOS includes everything needed to manage daily in-store sa
 * **Barcode Support:** Search and manage products using barcode scanning.
 * **[Receipt Printing](https://dokan.co/docs/wepos/settings/reciept/):** Generate and print receipts directly from the POS screen.
 * **Appearance Modes:** Choose between Light, Dark, or System display modes.
-* **[Outlet Management](https://dokan.co/docs/wepos/outlets/managing-outlets/):** Create and manage multiple POS outlets.
-* **Cashier Roles & Permissions:** Assign cashiers with proper POS access controls.
 * **Order Management:** Create, update, and manage POS orders with WooCommerce compatibility.
 * **Modern UI & Faster Experience:** Redesigned buttons, forms, tables, popups, and dropdowns for better usability.
 ---
@@ -74,6 +72,8 @@ wePOS Pro unlocks advanced tools for businesses, chains, and multivendor marketp
 * **Quick Product Editing:** Update stock, categories, tags, and pricing instantly.
 * **Multi-Outlet Features:** Assign outlets to vendors and cashiers for better store management.
 * **Appearance Switching:** Switch between the classic and modern interface anytime.
+* **[Outlet Management](https://dokan.co/docs/wepos/outlets/managing-outlets/):** Create and manage multiple POS outlets.
+* **Cashier Roles & Permissions:** Assign cashiers with proper POS access controls.
 
 [Get wePOS Pro](https://dokan.co/wordpress/wepos/pricing/)
 ---
@@ -139,7 +139,7 @@ Yes. wePOS is built for retail, and version 2.0 added fractional quantities, whi
 
 =  Can I print receipts? =
 
-Yes. wePOS prints receipts for every order and supports thermal printers. wePOS Pro adds an advanced receipt builder for full customization.
+Yes. wePOS prints receipts through your browser, so any printer your computer can use works, including receipt printers. wePOS Pro adds an advanced receipt builder for full customization.
 
 = Does wePOS work on tablets? =
 
