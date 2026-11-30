@@ -451,6 +451,19 @@ class SettingController extends \WP_REST_Controller {
 			$params['_permissions']
 		);
 
+		// Reset-to-default (restore) actions change store-level options and must be
+		// limited to store managers and administrators. The broader manage gate is not
+		// sufficient here: an assigned cashier satisfies wepos_current_user_can_manage()
+		// (via manage_wepos or outlet assignment), so reset is gated on manage_woocommerce
+		// (shop_manager + administrator) or manage_options (administrator) instead.
+		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
+			$restore_currency = false;
+			$restore_tax = false;
+			$restore_default_customer = false;
+			$restore_barcode = false;
+			$restore_pos_settings = false;
+		}
+
 		// Per-section edit gating — silently drop sections the user cannot edit.
 		$user_id = get_current_user_id();
 		foreach ( array_keys( $params ) as $section ) {
