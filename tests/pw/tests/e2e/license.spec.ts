@@ -31,16 +31,19 @@ test.describe('License test', () => {
     });
 
     test('admin can activate license', { tag: ['@pro'] }, async () => {
+        test.skip(!process.env.LICENSE_KEY, 'needs a real LICENSE_KEY: calls the Appsero license server');
         await dbUtils.setWeposSettings(dbData.wepos.optionName.weposProLicense, dbData.wepos.deactivateLicense);
         await admin.activateLicense(data.weposLicense.correctKey);
     });
 
     test('admin can refresh license', { tag: ['@pro'] }, async () => {
+        test.skip(!process.env.LICENSE_KEY, 'needs a real LICENSE_KEY: calls the Appsero license server');
         await dbUtils.setWeposSettings(dbData.wepos.optionName.weposProLicense, dbData.wepos.license);
         await admin.refreshLicense();
     });
 
     test('admin can deactivate license', { tag: ['@pro'] }, async () => {
+        test.skip(!process.env.LICENSE_KEY, 'needs a real LICENSE_KEY: calls the Appsero license server');
         await dbUtils.setWeposSettings(dbData.wepos.optionName.weposProLicense, dbData.wepos.license);
         await admin.deactivateLicense();
     });

@@ -1,5 +1,13 @@
 name: E2E_API Tests
 
+# Runs started by a wepos-pro PR (pro_sha set) are named after both branches so they can be found.
+run-name: ${{ inputs.pro_sha && format('E2E_API Tests (pro {0}, lite {1})', inputs.pro_ref, inputs.lite_ref || github.ref_name) || github.workflow }}
+
+# wePOS Pro has no e2e workflow of its own: its e2e-on-lite.yml dispatches this workflow with
+# pro_ref/lite_ref/pro_sha, and this run reports the result back as the "e2e" commit status on
+# wepos-pro. Pro is checked out, built and tested ONLY on those dispatches (pro_ref set); pushes,
+# PRs and the daily schedule here stay lite-only.
+
 on:
   # workflow will run daily at 8:00 AM BDT (2:00 AM UTC)
   schedule:
@@ -22,11 +30,27 @@ on:
           - E2E
           - API
           - All
+      # The three inputs below are set by wepos-pro's e2e-on-lite.yml when a wepos-pro PR opens,
+      # gets a push, or merges to develop. Leave pro_ref empty for a lite-only manual run.
+      pro_ref:
+        description: wepos-pro branch to build and test (empty = lite only)
+        default: ''
+        type: string
+      lite_ref:
+        description: wepos branch to test (empty = the branch picked in "Use workflow from")
+        default: ''
+        type: string
+      pro_sha:
+        description: wepos-pro commit that gets the "e2e" status (empty = no status)
+        default: ''
+        type: string
 
 # Cancels all previous workflow runs for pull requests that have not completed.
 concurrency:
   # The concurrency group contains the workflow name and the branch name for pull requests or the commit hash for any other events.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  # Runs dispatched by wepos-pro all start on the same develop commit, so they are keyed on the
+  # pro branch instead: a new push to a pro branch cancels only that branch's older run.
+  group: ${{ github.workflow }}-${{ inputs.pro_ref && format('pro-{0}', inputs.pro_ref) || (github.event_name == 'pull_request' && github.head_ref || github.sha) }}
   cancel-in-progress: true
 
 # workflow permissions
@@ -58,6 +82,12 @@ env:
   E2E_TEST_RESULT: ./tests/pw/playwright-report/e2e/summary-report/results.json
   API_COVERAGE: ./tests/pw/playwright-report/api/coverage-report/coverage.json
   E2E_COVERAGE: ./tests/pw/playwright-report/e2e/coverage-report/coverage.json
+  # 'true' only on runs dispatched with a pro_ref; empty (falsy for the specs) otherwise.
+  # No LICENSE_KEY here (public repo): the specs write a dummy key straight into the Appsero
+  # license option (utils/dbData.ts), and the license specs that call the Appsero server skip
+  # themselves when LICENSE_KEY is unset.
+  WEPOS_PRO: ${{ inputs.pro_ref && 'true' || '' }}
+  TEST_SUITE: ${{ inputs.pro_ref && 'pro' || 'lite' }}
 
 jobs:
   tests:
@@ -68,6 +98,27 @@ jobs:
       - name: Checkout testing repo
         id: clone-wepos-lite
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.lite_ref }}
+
+      # Lite's Tailwind (src/admin/styles/main.css) @sources ../wepos-pro from the plugins/
+      # folder, so pro must be on disk, at ../wepos-pro, before lite builds.
+      - name: Checkout wepos-pro
+        if: env.WEPOS_PRO
+        uses: actions/checkout@v4
+        with:
+          repository: getdokan/wepos-pro
+          ref: ${{ inputs.pro_ref }}
+          path: wepos-pro
+          # Needs "Contents: Read" and "Commit statuses: Read and write" on getdokan/wepos-pro.
+          token: ${{ secrets.WEPOS_PRO_TOKEN }}
+          # wp-env mounts this folder; keep the token out of wepos-pro/.git/config.
+          persist-credentials: false
+
+      - name: Link ../wepos-pro to the pro checkout
+        if: env.WEPOS_PRO
+        run: |
+          ln -s "$GITHUB_WORKSPACE/wepos-pro" "$GITHUB_WORKSPACE/../wepos-pro"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v2
@@ -99,6 +150,30 @@ jobs:
         run: |
           npm ci || npm install
           npm run build
+
+      # After lite: pro's webpack compiles lite's src/ through the @wepos/* aliases, which
+      # resolves their imports from lite's node_modules. Pro's webpack.config.js and tsconfig.json
+      # reach lite as ../wepos from inside the pro folder, so a `wepos -> .` self-symlink exists
+      # for the build only and is removed before wp-env mounts the workspace.
+      - name: Install and build (Wepos-pro)
+        if: env.WEPOS_PRO
+        run: |
+          ln -s . wepos
+          cd wepos-pro
+          composer i --no-dev -o || composer update --no-dev -o
+          npm ci || npm install
+          npm run build
+          cd ..
+          rm wepos
+
+      # Mount wepos-pro as a second plugin. Written as .wp-env.override.json at run time only;
+      # the committed tests/pw/.wp-env.override (no .json) is deliberately inert.
+      - name: Add wepos-pro to wp-env
+        if: env.WEPOS_PRO
+        working-directory: tests/pw
+        run: |
+          jq '{env: {tests: {plugins: (.env.tests.plugins + ["../../wepos-pro"])}}}' .wp-env.json > .wp-env.override.json
+          cat .wp-env.override.json
 
       # Install test dependencies
       - name: Install test dependencies
@@ -190,7 +265,7 @@ jobs:
         timeout-minutes: 40
         working-directory: tests/pw
         run: |
-          pnpm run test:e2e:lite
+          pnpm run "test:e2e:${TEST_SUITE}"
 
       - name: 🧪 Running e2e coverage
         if: always() && (steps.e2e-test.outcome == 'success' || steps.e2e-test.outcome == 'failure')
@@ -205,7 +280,7 @@ jobs:
         timeout-minutes: 5
         working-directory: tests/pw
         run: |
-          pnpm run test:api:lite
+          pnpm run "test:api:${TEST_SUITE}"
 
       # Prepare test summary
       - name: Prepare test summary
@@ -258,3 +333,25 @@ jobs:
             tests/pw/playwright-report
           if-no-files-found: ignore
           retention-days: 30
+
+  # Report the result back to the wepos-pro commit that started this run (pro_sha set).
+  # A separate job so a failed build or test step still clears the pending "e2e" status.
+  # WEPOS_PRO_TOKEN needs "Commit statuses: Read and write" on getdokan/wepos-pro.
+  pro_status:
+    name: e2e status on wepos-pro
+    if: always() && inputs.pro_sha != ''
+    needs: [tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Set the e2e status on the wepos-pro commit
+        env:
+          GH_TOKEN: ${{ secrets.WEPOS_PRO_TOKEN }}
+          PRO_SHA: ${{ inputs.pro_sha }}
+          STATE: ${{ needs.tests.result == 'success' && 'success' || 'failure' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LITE_REF: ${{ inputs.lite_ref || github.ref_name }}
+        run: |
+          gh api "repos/getdokan/wepos-pro/statuses/$PRO_SHA" \
+            -f state="$STATE" -f context=e2e -f target_url="$RUN_URL" \
+            -f description="wepos ${LITE_REF:0:100}: $STATE"

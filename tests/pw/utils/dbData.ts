@@ -6,8 +6,10 @@ export const dbData = {
             weposProLicense: 'appsero_465d36b721b45d397f531ea03bbb5f40_manage_license',
         },
 
+        // Written straight into the Appsero license option so wePOS Pro runs as licensed.
+        // CI has no real key (public repo), so fall back to a dummy one.
         license: {
-            key: LICENSE_KEY,
+            key: LICENSE_KEY || 'wepos-pro-ci-dummy-license-key',
             status: 'activate',
             remaining: 8,
             activation_limit: 10,
