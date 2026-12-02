@@ -97,7 +97,7 @@ jobs:
     steps:
       - name: Checkout testing repo
         id: clone-wepos-lite
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.lite_ref }}
 
@@ -105,7 +105,7 @@ jobs:
       # folder, so pro must be on disk, at ../wepos-pro, before lite builds.
       - name: Checkout wepos-pro
         if: env.WEPOS_PRO
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: getdokan/wepos-pro
           ref: ${{ inputs.pro_ref }}
