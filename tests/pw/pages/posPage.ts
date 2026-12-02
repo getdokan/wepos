@@ -399,9 +399,9 @@ export class Pos extends BasePage {
 
         await this.notToHaveCount(orders.rows, 0);
         if (filterType === 'by-status') {
-            // every row's status cell shows the filtered status
-            const rows = await this.getElementCount(orders.rows);
-            await this.toHaveCount(orders.rowsWithCell(input), rows);
+            // retrying assertion: the table re-renders after the response, so a one-off row count
+            // can still be the unfiltered list. Wait until no row lacks the filtered status.
+            await this.toHaveCount(`${orders.rows}:not(:has(span:text-is("${input}")))`, 0);
         }
     }
 

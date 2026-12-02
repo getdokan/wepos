@@ -625,8 +625,9 @@ export const schemas = {
             phoneLabel: z.string(),
             showOutletEmail: z.boolean(),
             emailLabel: z.string(),
-            showOutletFax: z.boolean(),
-            faxLabel: z.string(),
+            // the React receipt settings dropped fax (pro #102); only legacy-saved receipts carry these
+            showOutletFax: z.boolean().optional(),
+            faxLabel: z.string().optional(),
             showOutletWebsite: z.boolean(),
             websiteLabel: z.string(),
             showOrderDate: z.boolean(),
