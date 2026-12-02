@@ -124,216 +124,263 @@ export const selector = {
             },
 
             // outlets
+            // React admin: page content lives in an open shadow root (CSS/text engines only, no XPath);
+            // dialogs, menus and popovers portal out to document.body.
             outlets: {
-                outletsText: '//h2//span[text()="Outlets"]',
-                addOutlet: '//a[contains(text(),"Add Outlet")]',
-                noOutletsFound: 'div.no-outlet-found p',
+                outletsText: '#wepos-shadow-mount h1:text-is("Outlets")',
+                addOutlet: '#wepos-shadow-mount button:has-text("Add Outlet")',
+                outletCount: '#wepos-shadow-mount span:text-matches("^\\\\d+\\\\s+outlets?$")', // "1 outlet" / "12 outlets"
+                noOutletsFound: '#wepos-shadow-mount :text("No outlets found")',
 
-                outlets: 'div.outlet',
+                outlets: '#wepos-shadow-mount [data-slot="card"]:has([data-slot="card-title"])',
                 outletBody: {
-                    outletHeader: 'div.outlet div.header',
-                    outletContent: 'div.outlet div.content',
-                    outletFooter: 'div.outlet div.footer',
+                    outletHeader: '#wepos-shadow-mount [data-slot="card"] [data-slot="card-header"]',
+                    outletTabs: '#wepos-shadow-mount [data-slot="card"] [role="tablist"]',
                 },
 
-                outlet: (outletName: string) => `//div[@class='outlet']//h3[text()='${outletName}']/../../..`,
+                outlet: (outletName: string) => `#wepos-shadow-mount [data-slot="card"]:has([data-slot="card-title"]:text-is("${outletName}"))`,
+                outletMoreOption: (outletName: string) => `#wepos-shadow-mount [data-slot="card"]:has([data-slot="card-title"]:text-is("${outletName}")) [data-slot="card-header"] button`,
+                outletMoreOptions: {
+                    addCounter: '[role="menu"] [role="menuitem"]:has(span:text-is("Add Counter")) >> visible=true',
+                    addCashier: '[role="menu"] [role="menuitem"]:has(span:text-is("Add Cashier")) >> visible=true',
+                    editOutlet: '[role="menu"] [role="menuitem"]:has(span:text-is("Edit")) >> visible=true',
+                    deleteOutlet: '[role="menu"] [role="menuitem"]:has(span:text-is("Delete")) >> visible=true',
+                },
 
                 outletContent: {
-                    // outlet tabs
-                    outletCounter: (outletName: string) => `//div[@class='outlet']//h3[text()='${outletName}']/../../..//div[@class="tabs"]//span[text()='Counter']/..`,
-                    outletCashier: (outletName: string) => `//div[@class='outlet']//h3[text()='${outletName}']/../../..//div[@class="tabs"]//span[text()='Cashier']/..`,
+                    // card tabs
+                    outletCounter: (outletName: string) => `#wepos-shadow-mount [data-slot="card"]:has([data-slot="card-title"]:text-is("${outletName}")) [role="tab"]:has-text("Counters")`,
+                    outletCashier: (outletName: string) => `#wepos-shadow-mount [data-slot="card"]:has([data-slot="card-title"]:text-is("${outletName}")) [role="tab"]:has-text("Cashiers")`,
 
-                    // counter
-                    counter: (counterName: string) => `//div[@class='counter-content']//span[text()='${counterName}']/../..`,
-                    editCounter: (counterName: string) => `//div[@class='counter-content']//span[text()='${counterName}']/../..//span[@class="flaticon-circle-edit"]/..`,
-                    deleteCounter: (counterName: string) => `//div[@class='counter-content']//span[text()='${counterName}']/../..//span[@class="flaticon-delete"]/..`,
+                    // counter row ("name - number"): edit and delete icon buttons show on hover
+                    counter: (counterName: string) => `#wepos-shadow-mount [role="tabpanel"] li:has(div:text("${counterName}"))`,
+                    editCounter: (counterName: string) => `#wepos-shadow-mount [role="tabpanel"] li:has(div:text("${counterName}")) button >> nth=0`,
+                    deleteCounter: (counterName: string) => `#wepos-shadow-mount [role="tabpanel"] li:has(div:text("${counterName}")) button >> nth=1`,
 
-                    // cashier
-                    cashier: (counterName: string) => `//div[@class='cashier-content']//span[text()='${counterName}']/../..`,
-                    deleteCashier: (counterName: string) => `//div[@class='cashier-content']//span[text()='${counterName}']/../..//span[@class="flaticon-delete"]/..`,
-
-                    cancelDelete: '//div[@class="confirm-action"]//button[text()="Cancel"]',
-                    confirmDelete: '//div[@class="confirm-action"]//button[text()="Delete"]',
+                    // cashier row
+                    cashier: (cashierName: string) => `#wepos-shadow-mount [role="tabpanel"] li:has(span:text-is("${cashierName}"))`,
+                    deleteCashier: (cashierName: string) => `#wepos-shadow-mount [role="tabpanel"] li:has(span:text-is("${cashierName}")) button`,
                 },
 
-                // outlet details
+                nextPage: '#wepos-shadow-mount a:has-text("Next")',
+
+                // confirm dialogs (delete outlet / counter, remove cashier)
+                confirmDelete: '[role="alertdialog"] button:text-matches("^(Delete|Remove)")',
+
+                // outlet form modal
                 outletDetails: {
-                    outletName: '//input[@placeholder="Outlet Name"]',
+                    outletName: '[role="dialog"] input[placeholder="e.g. Main Street Branch"]',
                     outletLocation: {
-                        address1: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Address 1")]',
-                        address2: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Address 2")]',
-                        countryDropdown: 'div.outlet-country div.multiselect__select',
-                        countryInput: 'div.outlet-country input.multiselect__input',
-                        searchedCountry: 'div.outlet-country span.multiselect__option--highlight',
-                        stateDropdown: 'div.outlet-state div.multiselect__select',
-                        stateInput: 'div.outlet-state input.multiselect__input',
-                        searchedState: 'div.outlet-state span.multiselect__option--highlight',
-                        state: '//div[@class="wepos-modal"]//input[contains(@placeholder,"State")]',
-                        city: '//div[@class="wepos-modal"]//input[contains(@placeholder,"City")]',
-                        zipCode: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Postal/Zip Code")]',
+                        address1: '[role="dialog"] input[placeholder="Street address, P.O. box"]',
+                        address2: '[role="dialog"] input[placeholder="Apartment, suite, unit, etc."]',
+                        country: '[role="dialog"] div:has(> label:has-text("Country")) button[role="combobox"]',
+                        // a combobox for countries with a state list, a plain input otherwise
+                        state: '[role="dialog"] div:has(> label:has-text("State / Province")) button[role="combobox"]',
+                        city: '[role="dialog"] input[placeholder="City name"]',
+                        zipCode: '[role="dialog"] input[placeholder="Zip code"]',
                     },
 
                     // contact details
                     contactDetails: {
-                        email: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Email")]',
-                        phone: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Phone")]',
-                        fax: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Fax")]',
-                        website: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Website")]',
+                        email: '[role="dialog"] input[placeholder="Email address"]',
+                        phone: '[role="dialog"] input[placeholder="Phone number"]',
+                        website: '[role="dialog"] input[placeholder="Website URL"]',
                     },
                 },
 
-                createOutlet: '//button[text()="Create Outlet"]',
-                updateOutlet: '//button[text()="Update Outlet"]',
+                createOutlet: '[role="dialog"] button:text-is("Create Outlet")',
+                updateOutlet: '[role="dialog"] button:text-is("Update Outlet")',
 
-                outletMoreOption: (outletName: string) => `//div[@class='outlet']//h3[text()='${outletName}']/../../..//div[@class="v-popover"]`,
-                outletMoreOptions: {
-                    addCounter: '//div[contains(@class,"wepos-outlet-settings")]//a[contains(text(),"Add Counter")]',
-                    addCashier: '//div[contains(@class,"wepos-outlet-settings")]//a[contains(text(),"Add Cashier")]',
-                    editOutlet: '//div[contains(@class,"wepos-outlet-settings")]//a[contains(text(),"Edit")]',
-                    deleteOutlet: '//div[contains(@class,"wepos-outlet-settings")]//a[contains(text(),"Delete")]',
-                },
-
-                addCounter: 'div.counter-content a',
+                // counter modal
                 counter: {
-                    name: '//div[@class="wepos-modal"]//input[@placeholder="Counter Name"]',
-                    number: '//div[@class="wepos-modal"]//input[@placeholder="Counter Number"]',
-                    addCounter: '//div[@class="wepos-modal"]//button[text()="Create Counter"]',
-                    updateCounter: '//div[@class="wepos-modal"]//button[text()="Update Counter"]',
+                    name: '[role="dialog"] input[placeholder="Counter Name"]',
+                    number: '[role="dialog"] input[placeholder="Counter Number"]',
+                    addCounter: '[role="dialog"] button:text-is("Create Counter")',
+                    updateCounter: '[role="dialog"] button:text-is("Update Counter")',
                 },
 
-                addCashier: 'div.cashier-content a',
+                // assign cashiers modal (SmartMultiSelect with an inline create form when the search has no match)
                 cashier: {
-                    cashierDropdown: 'div.wepos-new-cashier-form  div.multiselect__select',
-                    cashierInput: 'input.multiselect__input',
-                    searchedCashier: 'span.multiselect__option--highlight',
-
-                    createCashier: 'a.create-new-cashier-link',
+                    cashierDropdown: '[role="dialog"]:has-text("Assign Cashiers") [role="combobox"]',
+                    cashierInput: 'input[placeholder="Search by name or email..."]',
+                    searchedCashier: (cashierName: string) => `[role="listbox"] [role="option"]:has-text("${cashierName}")`,
 
                     // cashier details
                     cashierDetails: {
-                        firstName: '//div[@class="wepos-modal"]//input[contains(@placeholder,"First name")]',
-                        lastName: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Last Name")]',
-                        email: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Email")]',
-                        phone: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Phone")]',
-                        website: '//div[@class="wepos-modal"]//input[contains(@placeholder,"Website")]',
-                        create: '//div[@class="wepos-modal"]//button[text()="Create Cashier"]',
+                        firstName: 'input[placeholder="First name"]',
+                        lastName: 'input[placeholder="Last name"]',
+                        email: '[role="dialog"]:has(input[placeholder="First name"]) input[placeholder="Email address"]',
+                        password: '[role="dialog"]:has(input[placeholder="First name"]) input[placeholder="Password"]',
+                        phone: '[role="dialog"]:has(input[placeholder="First name"]) input[placeholder="Phone number"]',
+                        website: '[role="dialog"]:has(input[placeholder="First name"]) input[placeholder="Website URL"]',
+                        create: 'button:text-is("Create Cashier")',
                     },
 
-                    assignCashier: '//div[@class="wepos-modal"]//button[text()="Assign Cashiers"]',
+                    assignCashier: '[role="dialog"] button:text-is("Assign Cashiers")',
                 },
             },
 
-            // receipts
-            receipts: {
-                receiptsText: '//span[text()="Receipt Settings"]',
-                backToOutlets: '//a[contains(text(), "Back to Outlets")]',
-                saveReceipt: '//button[text()="Save Receipt"]',
+            // plugin-ui SmartSelect popover (portals to document.body)
+            smartSelect: {
+                searchInput: '[role="dialog"] input[role="combobox"][placeholder="Type to search..."] >> visible=true',
+                option: (label: string) => `[role="listbox"] [role="option"]:text-is("${label}") >> visible=true`,
+            },
 
-                receiptSection: 'div.preivew-section',
-                settingsSection: 'div.settings-section',
+            // React POS (wepos/#/) with pro: no shadow root; popovers and dialogs portal to document.body
+            posReact: {
+                // login
+                loginForm: 'button:has-text("Login to POS")',
+                outlet: '#wepos-react-app button[role="combobox"] >> nth=0',
+                counter: '#wepos-react-app button[role="combobox"] >> nth=1',
+                option: (label: string) => `[role="option"]:has-text("${label}") >> visible=true`,
+                login: 'button:has-text("Login to POS")',
 
-                receiptPage: 'div.preivew-section div.receipt-page',
+                // home screen
+                productSearch: 'input#product-search',
 
-                // sections
-                sections: {
-                    stylesSection: '//h2[text()="Styles"]/..//span',
-                    headerDetailsSection: '//h2[text()="Header Details"]/..//span',
-                    itemDetailsSection: '//h2[text()="Items Details"]/..//span',
-                    footerDetailsSection: '//h2[text()="Footer Details"]/..//span',
+                rowActions: (row: string) => `${row} button[aria-label="Actions"]`,
+                menuItem: (label: string) => `[role="menuitem"]:has(span:text-is("${label}")) >> visible=true`,
+                bulkDelete: '.dataviews-bulk-actions-footer button:text-is("Delete"), [class*="bulk"] button:text-is("Delete")',
+                confirmDialog: '[role="alertdialog"], [role="dialog"]',
+                confirm: (label: string) => `:is([role="alertdialog"], [role="dialog"]) button:text-is("${label}") >> visible=true`,
+                dialogField: (label: string) => `[role="dialog"] div:has(> label:has-text("${label}")) :is(input, textarea) >> nth=0`,
+                dialogButton: (label: string) => `[role="dialog"] button:text-is("${label}") >> visible=true`,
+                toast: (message: string) => `[data-sonner-toast]:has-text("${message}")`,
+
+                products: {
+                    productsText: 'h1:text-is("Products")',
+                    table: '#view-pos-products table',
+                    tabs: '#view-pos-products [role="tablist"]',
+                    searchProduct: '#view-pos-products input[placeholder="Search by product name, SKU, or category..."]',
+                    productRow: (productName: string) => `#view-pos-products tbody tr:has(span:text-is("${productName}"))`,
+                    productCheckBox: (productName: string) => `#view-pos-products tbody tr:has(span:text-is("${productName}")) input[type="checkbox"]`,
                 },
+
+                orders: {
+                    ordersText: 'h1:text-is("Orders")',
+                    table: '#wepos-orders table',
+                    statusTabs: '#wepos-orders [role="tablist"]',
+                    statusTab: (status: string) => `#wepos-orders [role="tab"]:text-is("${status}")`,
+                    searchOrder: '#wepos-orders input[placeholder="Search orders"]',
+                    export: 'button:has-text("Export")',
+                    rows: '#wepos-orders tbody tr',
+                    rowsWithCell: (text: string) => `#wepos-orders tbody tr:has(span:text-is("${text}"))`,
+                    orderRow: (orderId: string) => `#wepos-orders tbody tr:has(a[href="#/orders/${orderId}"])`,
+                    filterButton: '#wepos-orders button[title="Filter"]',
+                    filterField: (label: string) => `button.group:text-is("${label}") >> visible=true`,
+                    customerFilter: '#wepos-orders button[role="combobox"]:has-text("Customer")',
+                    filterSearch: 'input[placeholder="Search…"] >> visible=true',
+
+                    orderDetails: {
+                        orderText: (orderId: string) => `h1:text-is("Order #${orderId}")`,
+                        sections: {
+                            billingAddress: 'div:text-is("Billing Address")',
+                            shippingAddress: 'div:text-is("Shipping Address")',
+                            generalDetails: 'div:text-is("General Details")',
+                            orderNotes: 'div:text-is("Order Notes")',
+                        },
+                        orderNoteInput: 'textarea[placeholder="Write a note..."], input[placeholder="Write a note..."]',
+                        addNote: 'button:text-is("Add Note")',
+                        note: (note: string) => `p:text-is("${note}")`,
+                        deleteNote: (note: string) => `div:has(> p:text-is("${note}")) button:text-is("Delete"), :is(li, div):has(> p:text-is("${note}")) >> button:text-is("Delete")`,
+                    },
+                },
+
+                customers: {
+                    customerText: 'h1:text-is("Customers")',
+                    addCustomer: 'button:has-text("Add Customer")',
+                    table: '#wepos-customers table',
+                    searchCustomer: '#wepos-customers input[placeholder="Search customers"]',
+                    customerRowByEmail: (email: string) => `#wepos-customers tbody tr:has(a[href="mailto:${email}"])`,
+                    customerCheckBox: (email: string) => `#wepos-customers tbody tr:has(a[href="mailto:${email}"]) input[type="checkbox"]`,
+                },
+
+                settings: {
+                    settingsText: 'h1:text-is("Settings")',
+                    cashierTab: '[role="tab"]:text-is("Cashier Settings")',
+                    field: (label: string) => `[role="tabpanel"] div:has(> label:text-is("${label}")) :is(input, textarea) >> nth=0`,
+                    save: 'button:text-is("Save Changes") >> visible=true',
+                },
+            },
+
+            // sonner toasts render inside the shadow root
+            toast: (message: string) => `#wepos-shadow-mount [data-sonner-toast]:has-text("${message}")`,
+
+            // receipts
+            // React admin (shadow root). Each setting is a FieldRow: <div><label/><div>{control}</div></div>
+            receipts: {
+                receiptsText: '#wepos-shadow-mount h1:has-text("Receipt Settings")',
+                backToOutlets: '#wepos-shadow-mount button:has-text("Back to Outlets")',
+                saveReceipt: '#wepos-shadow-mount button:has-text("Save Receipt")',
+
+                receiptPreview: '#wepos-shadow-mount :text("Invoice number")',
+                logoSectionText: '#wepos-shadow-mount h2:text-is("Receipt Logo")',
+
+                // collapsible section toggles
+                sections: {
+                    stylesSection: '#wepos-shadow-mount button:has(span:text-is("Styles"))',
+                    headerDetailsSection: '#wepos-shadow-mount button:has(span:text-is("Header Details"))',
+                    itemDetailsSection: '#wepos-shadow-mount button:has(span:text-is("Items Details"))',
+                    footerDetailsSection: '#wepos-shadow-mount button:has(span:text-is("Footer Details"))',
+                },
+
+                // setting rows by label
+                input: (label: string) => `#wepos-shadow-mount div:has(> label:text-is("${label}")) input`,
+                switch: (label: string) => `#wepos-shadow-mount div:has(> label:text-is("${label}")) [role="switch"]`,
 
                 // logo settings
                 logoDetails: {
-                    uploadLogo: 'div.image',
-                    uploadedImage: '//img/../..//div[@class="image"]',
-                    height: 'div.height input',
-                    width: 'div.width input',
+                    uploadLogo: '#wepos-shadow-mount span:text-is("Upload Logo")',
+                    uploadedImage: '#wepos-shadow-mount h2:text-is("Receipt Logo") ~ div img',
+                    removeLogo: '#wepos-shadow-mount div:has(> img) > div',
+                    width: '#wepos-shadow-mount div:has(> label:text-is("Width")) input',
+                    height: '#wepos-shadow-mount div:has(> label:text-is("Height")) input',
                 },
 
                 // style settings
                 styleDetails: {
-                    paddingTop: '//div[text()="Padding (px)"]/..//input[1]',
-                    paddingRight: '//div[text()="Padding (px)"]/..//input[2]',
-                    paddingBottom: '//div[text()="Padding (px)"]/..//input[3]',
-                    paddingLeft: '//div[text()="Padding (px)"]/..//input[4]',
-                    headerFontSize: '//div[text()="Heading Font Size (px)"]/..//input',
-                    paragraphFontSize: '//div[text()="Paragraph Font Size (px)"]/..//input',
-                },
-
-                // header details
-                headersDetails: {
-                    showOutletName: '//div[text()="Show Outlet Name"]/..//label',
-                    showOutletPhone: '//div[text()="Show Outlet Phone"]/..//label',
-                    phoneLabel: '//div[text()="Phone Label"]/..//input',
-                    showOutletEmail: '//div[text()="Show Outlet Email"]/..//label',
-                    emailLabel: '//div[text()="Email Label"]/..//input',
-                    showOutletFaxNumber: '//div[text()="Show Outlet Fax Number"]/..//label',
-                    showOutletWebsite: '//div[text()="Show Outlet Website"]/..//label',
-                    showOutletAddress: '//div[text()="Show Outlet Address"]/..//label',
-                    showCashierCounterInfo: '//div[text()="Show Cashier/Counter Info"]/..//label',
-                    cashierNameLabel: '//div[text()="Cashier Name Label"]/..//input',
-                    counterNameLabel: '//div[text()="Counter Name Label"]/..//input',
-                    showOrderDate: '//div[text()="Show Order Date"]/..//label',
-                    showOrderInvoiceNumber: '//div[text()="Show Order/Invoice Number"]/..//label',
-                    invoiceIdLabel: '//div[text()="Invoice/Order ID Label"]/..//input',
-                    showCustomerInfo: '//div[text()="Show Customer Info"]/..//label',
-                    customerNameLabel: '//div[text()="Customer Name Label"]/..//input',
-                    counterIdLabel: '//div[text()="Counter ID Label"]/..//input',
-                    showTaxNumber: '//div[text()="Show Vat/Tax Number"]/..//label',
-                    taxLabel: '//div[text()="Vat/Tax Label"]/..//input',
-                    taxNumber: '//div[text()="Vat/Tax Number"]/..//input',
-                    showOrderNote: '//div[text()="Show Order Note"]/..//label',
-                },
-
-                // item details
-                itemDetails: {
-                    showUnitCostColumn: '//div[text()="Show Unit Cost Column"]/..//label',
-                    productColumnLabel: '//div[text()="Product Column Label"]/..//input',
-                    unitCostColumnLabel: '//div[text()="Unit Cost Column Label"]/..//input',
-                    quantityColumnLabel: '//div[text()="Quantity Column Label"]/..//input',
-                    totalColumnLabel: '//div[text()="Total Column Label"]/..//input',
-                    showDiscountRow: '//div[text()="Show Discount Row"]/..//label',
-                    showTaxRow: '//div[text()="Show Tax Row"]/..//label',
-                    showFeeRow: '//div[text()="Show Fee Row"]/..//label',
-                    showPaymentMethod: '//div[text()="Show Payment Method"]/..//label',
+                    padding: '#wepos-shadow-mount div:has(> label:text-is("Padding (px)")) input',
                 },
 
                 // footer details
                 footerDetails: {
-                    showFooterSection: '//div[text()="Show Footer section"]/..//label',
-                    footerIframe: '//div[text()="Footer Text"]/..//iframe',
-                    footerHtmlBody: '#tinymce',
+                    footerText: '#wepos-shadow-mount div:has(> label:text-is("Footer Text")) [contenteditable="true"]',
                 },
             },
 
             // reports
+            // React admin "Dashboard" page (route #/reports), shadow root; filter popovers portal to document.body
             reports: {
-                reportText: '//h1[text()="Reports"]',
-                exportReport: 'div.reports-filtering-buttons button.export-btn',
+                reportText: '#wepos-shadow-mount h1:text-is("Dashboard")',
 
-                // filters
-                filterReport: 'div.reports-filtering-buttons button.filter-btn',
-                filterSection: 'div.reports-filtering-section',
+                // filter bar: SmartSelect triggers, matched by their placeholder / "all" label
                 filters: {
-                    filterByPaymentMethod: '(//span[@class="select2-selection__arrow"])[1]',
-                    filterByCustomer: '(//span[@class="select2-selection__arrow"])[2]',
-                    filterByOutlet: '(//span[@class="select2-selection__arrow"])[3]',
-                    filterByCashier: '(//span[@class="select2-selection__arrow"])[4]',
-                    filterInput: '.select2-search.select2-search--dropdown .select2-search__field',
-                    result: (value: string) => `//li[contains(@class, "select2-results__option select2-results__option--selectable") and contains(text(),"${value}")]`,
-                    closeFilteredResult: 'button[class="select2-selection__clear"]',
-                    reset: 'a.filtering-reset-btn',
+                    filterByDate: '#wepos-shadow-mount button[role="combobox"] >> nth=0',
+                    filterByOutlet: '#wepos-shadow-mount button[role="combobox"] >> nth=1',
+                    filterByPaymentMethod: '#wepos-shadow-mount button[role="combobox"] >> nth=2',
+                    filterByCustomer: '#wepos-shadow-mount button[role="combobox"] >> nth=3',
+                    filterByCashier: '#wepos-shadow-mount button[role="combobox"] >> nth=4',
+                    // async user selects search through this input
+                    filterInput: 'input[placeholder="Search…"] >> visible=true',
+                    result: (value: string) => `[role="listbox"] [role="option"]:has-text("${value}") >> visible=true`,
+                    allOption: (label: string) => `[role="listbox"] [role="option"]:text-is("${label}") >> visible=true`,
+                    clear: (trigger: string) => `${trigger} >> span[role="button"]:has-text("Clear")`,
                 },
 
                 overview: {
-                    salesAmount: '//div[@class="overview-section"]//div[@class="summary-single summary-amount"]',
-                    totalItems: '//div[@class="overview-section"]//div[@class="summary-single summary-order-qty"]',
-                    totalOrders: '//div[@class="overview-section"]//div[@class="summary-single summary-order-qty"]',
-                    chart: 'canvas#line-chart',
+                    totalSales: '#wepos-shadow-mount p:text-is("Total Sales")',
+                    totalItems: '#wepos-shadow-mount p:text-is("Total Items Sold")',
+                    totalOrders: '#wepos-shadow-mount p:text-is("Total Orders")',
+                    averageOrderValue: '#wepos-shadow-mount p:text-is("Average Order Value")',
                 },
 
-                noReports: 'div.no-reports',
-                reportsTable: 'table.reports-table',
+                widgets: {
+                    salesPerformance: '#wepos-shadow-mount div:text-is("Sales Performance Overview")',
+                    topSellingItems: '#wepos-shadow-mount div:text-is("Top Selling Items")',
+                    topCategories: '#wepos-shadow-mount div:text-is("Top Categories")',
+                    inventoryAlerts: '#wepos-shadow-mount div:text-is("Inventory Alerts")',
+                    recentOrders: '#wepos-shadow-mount div:text-is("Recent Orders")',
+                },
             },
 
             // settings
@@ -652,21 +699,24 @@ export const selector = {
             },
 
             // license
+            // React admin (plugin-ui <License>), rendered in an open shadow root: CSS/text engines only, no XPath
             license: {
-                licenseText: '.appsero-license-settings-wrapper h1',
+                licenseText: '#wepos-shadow-mount h1:has-text("License")',
+                licenseActivationText: '#wepos-shadow-mount h2:has-text("License Activation")',
 
                 activateSection: {
-                    licenseSection: '.appsero-license-settings.appsero-license-section',
-                    licenseKeyInput: '.license-input-fields .license-input-key input',
-                    activateLicense: '//button[contains(text(),"Activate License")]',
+                    licenseKeyInput: '#wepos-shadow-mount input[name="license_key"]',
+                    activateLicense: '#wepos-shadow-mount button:has-text("Activate License")',
                 },
 
-                deactivateLicense: 'button.deactive-button',
-                refreshLicense: 'button.appsero-license-refresh-button',
-                activateLicenseInfo: 'div.active-license-info',
+                activeBadge: '#wepos-shadow-mount span:text-is("Active")',
+                deactivateLicense: '#wepos-shadow-mount button:has-text("Deactivate License")',
+                confirmDeactivate: '[role="alertdialog"] button:has-text("Yes, Deactivate")',
+                refreshLicense: '#wepos-shadow-mount button:text-is("Refresh")',
+                licenseExpiry: '#wepos-shadow-mount div:text-is("License Expiry")',
 
-                successNotice: 'div.notice-success.appsero-license-section',
-                errorNotice: 'div.notice-error.appsero-license-section',
+                // inline error under the key input
+                errorMessage: (message: string) => `#wepos-shadow-mount p:has-text("${message}")`,
             },
 
             confirmAction: 'button.swal2-confirm',

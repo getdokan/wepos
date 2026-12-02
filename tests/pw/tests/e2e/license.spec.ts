@@ -26,7 +26,7 @@ test.describe('License test', () => {
     });
 
     test("admin can't activate license with incorrect key", { tag: ['@pro', '@negative'] }, async () => {
-        await dbUtils.setWeposSettings(dbData.wepos.optionName.weposProLicense, dbData.wepos.deactivateLicense);
+        // the page object mocks an unlicensed status in the browser; the stored option must stay valid for the parallel pro specs
         await admin.activateLicense(data.weposLicense.incorrectKey, 'incorrect');
     });
 

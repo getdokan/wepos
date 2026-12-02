@@ -6,6 +6,23 @@ import { receipt } from '@utils/interfaces';
 
 // selectors
 const receipts = selector.admin.wepos.receipts;
+const sections = receipts.sections;
+
+// switches turned on by each section's test, by their UI labels
+const headerSwitches = [
+    'Show Outlet Name',
+    'Show Outlet Phone',
+    'Show Outlet Email',
+    'Show Outlet Website',
+    'Show Outlet Address',
+    'Show Cashier/Counter Info',
+    'Show Order Date',
+    'Show Order/Invoice Number',
+    'Show Customer Info',
+    'Show Vat/Tax Number',
+    'Show Order Note',
+];
+const itemSwitches = ['Show Unit Cost Column', 'Show Discount Row', 'Show Tax Row', 'Show Fee Row', 'Show Shipping Row', 'Show Payment Method'];
 
 export class Receipts extends BasePage {
     constructor(page: Page) {
@@ -15,148 +32,129 @@ export class Receipts extends BasePage {
     // navigation
 
     async goToReceipts() {
-        await this.goIfNotThere(data.subUrls.backend.wepos.receipts);
+        await this.gotoFresh(data.subUrls.backend.wepos.receipts);
+        await this.toBeVisible(receipts.receiptsText);
     }
 
-    async ensureSectionIsOpen(section: any) {
-        const sectionDetailsNotVisible = await this.hasClass(section, 'rotate');
-        if (sectionDetailsNotVisible) {
+    // sections render collapsed (except Styles); open one if its first row is not on screen
+    async ensureSectionIsOpen(section: string, firstRow: string) {
+        if (!(await this.isVisible(firstRow))) {
             await this.click(section);
         }
+        await this.toBeVisible(firstRow);
+    }
+
+    async enableSwitch(label: string) {
+        const toggle = this.page.locator(receipts.switch(label));
+        if ((await toggle.getAttribute('aria-checked')) !== 'true' && !(await toggle.isChecked().catch(() => false))) {
+            await toggle.click();
+        }
+    }
+
+    async saveReceipt() {
+        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
     }
 
     // receipts render properly
     async receiptsRenderProperly() {
         await this.goToReceipts();
 
-        // receipts text is visible
-        await this.toBeVisible(receipts.receiptsText);
-
-        // buttons are visible
         await this.toBeVisible(receipts.backToOutlets);
         await this.toBeVisible(receipts.saveReceipt);
+        await this.toBeVisible(receipts.receiptPreview);
 
-        // sections are visible
-        await this.toBeVisible(receipts.receiptSection);
-        await this.toBeVisible(receipts.settingsSection);
-        await this.toBeVisible(receipts.receiptPage);
+        // logo
+        await this.toBeVisible(receipts.logoSectionText);
+        await this.toBeVisible(receipts.logoDetails.width);
+        await this.toBeVisible(receipts.logoDetails.height);
 
-        await this.multipleElementVisible(receipts.sections);
+        // section toggles
+        await this.multipleElementVisible(sections);
 
-        // logo details are visible
-        const { uploadedImage, ...logoDetails } = receipts.logoDetails;
-        await this.multipleElementVisible(logoDetails);
-
-        // style details are visible
-        await this.ensureSectionIsOpen(receipts.sections.stylesSection);
-        await this.multipleElementVisible(receipts.styleDetails);
-
-        // header details are visible
-        await this.ensureSectionIsOpen(receipts.sections.headerDetailsSection);
-        await this.multipleElementVisible(receipts.headersDetails);
-
-        // item details are visible
-        await this.ensureSectionIsOpen(receipts.sections.itemDetailsSection);
-        await this.multipleElementVisible(receipts.itemDetails);
-
-        // footer details are visible
-        await this.ensureSectionIsOpen(receipts.sections.footerDetailsSection);
-        const { footerHtmlBody, ...footerDetails } = receipts.footerDetails;
-        await this.multipleElementVisible(footerDetails);
+        // each section's fields
+        await this.ensureSectionIsOpen(sections.stylesSection, receipts.input('Heading Font Size (px)'));
+        await this.toHaveCount(receipts.styleDetails.padding, 4);
+        await this.ensureSectionIsOpen(sections.headerDetailsSection, receipts.switch('Show Outlet Name'));
+        await this.ensureSectionIsOpen(sections.itemDetailsSection, receipts.switch('Show Unit Cost Column'));
+        await this.ensureSectionIsOpen(sections.footerDetailsSection, receipts.switch('Show Footer section'));
+        await this.toBeVisible(receipts.footerDetails.footerText);
     }
 
     // set receipt logo
     async setReceiptLogo(receipt: receipt['logoDetails']) {
         await this.goToReceipts();
-        await this.clickIfVisible(receipts.logoDetails.uploadedImage);
+        if (await this.isVisible(receipts.logoDetails.uploadedImage)) {
+            // the remove overlay covers the image (opacity-0 until hover) and takes the click
+            await this.click(receipts.logoDetails.removeLogo);
+            await this.notToBeVisible(receipts.logoDetails.uploadedImage);
+        }
         await this.click(receipts.logoDetails.uploadLogo);
         await this.uploadMedia(receipt.logo);
+        await this.toBeVisible(receipts.logoDetails.uploadedImage);
         await this.clearAndType(receipts.logoDetails.width, receipt.width);
         await this.clearAndType(receipts.logoDetails.height, receipt.height);
-
-        // save receipt
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
+        await this.saveReceipt();
     }
 
     // set receipt style
     async setReceiptStyle(receipt: receipt['styleDetails']) {
         await this.goToReceipts();
-        await this.ensureSectionIsOpen(receipts.sections.stylesSection);
+        await this.ensureSectionIsOpen(sections.stylesSection, receipts.input('Heading Font Size (px)'));
 
-        // style settings
-        await this.clearAndType(receipts.styleDetails.paddingTop, receipt.paddingTop);
-        await this.clearAndType(receipts.styleDetails.paddingRight, receipt.paddingRight);
-        await this.clearAndType(receipts.styleDetails.paddingBottom, receipt.paddingBottom);
-        await this.clearAndType(receipts.styleDetails.paddingLeft, receipt.paddingLeft);
-        await this.clearAndType(receipts.styleDetails.headerFontSize, receipt.headerFontSize);
-        await this.clearAndType(receipts.styleDetails.paragraphFontSize, receipt.paragraphFontSize);
-
-        // save receipt
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
+        // padding inputs: top, right, bottom, left
+        const padding = this.page.locator(receipts.styleDetails.padding);
+        await padding.nth(0).fill(receipt.paddingTop);
+        await padding.nth(1).fill(receipt.paddingRight);
+        await padding.nth(2).fill(receipt.paddingBottom);
+        await padding.nth(3).fill(receipt.paddingLeft);
+        await this.clearAndType(receipts.input('Heading Font Size (px)'), receipt.headerFontSize);
+        await this.clearAndType(receipts.input('Paragraph Font Size (px)'), receipt.paragraphFontSize);
+        await this.saveReceipt();
     }
 
-    // ser receipt header details
+    // set receipt header details
     async setReceiptHeaderDetails(receipt: receipt['headersDetails']) {
         await this.goToReceipts();
-        await this.ensureSectionIsOpen(receipts.sections.headerDetailsSection);
+        await this.ensureSectionIsOpen(sections.headerDetailsSection, receipts.switch('Show Outlet Name'));
 
-        // header details
-        await this.enableSwitcher(receipts.headersDetails.showOutletName);
-        await this.enableSwitcher(receipts.headersDetails.showOutletPhone);
-        await this.clearAndType(receipts.headersDetails.phoneLabel, receipt.phoneLabel);
-        await this.enableSwitcher(receipts.headersDetails.showOutletEmail);
-        await this.clearAndType(receipts.headersDetails.emailLabel, receipt.emailLabel);
-        await this.enableSwitcher(receipts.headersDetails.showOutletFaxNumber);
-        await this.enableSwitcher(receipts.headersDetails.showOutletWebsite);
-        await this.enableSwitcher(receipts.headersDetails.showOutletAddress);
-        await this.enableSwitcher(receipts.headersDetails.showCashierCounterInfo);
-        await this.clearAndType(receipts.headersDetails.cashierNameLabel, receipt.cashierNameLabel);
-        await this.clearAndType(receipts.headersDetails.counterNameLabel, receipt.counterNameLabel);
-        await this.enableSwitcher(receipts.headersDetails.showOrderDate);
-        await this.enableSwitcher(receipts.headersDetails.showOrderInvoiceNumber);
-        await this.clearAndType(receipts.headersDetails.invoiceIdLabel, receipt.invoiceIdLabel);
-        await this.enableSwitcher(receipts.headersDetails.showCustomerInfo);
-        await this.clearAndType(receipts.headersDetails.customerNameLabel, receipt.customerNameLabel);
-        await this.clearAndType(receipts.headersDetails.counterIdLabel, receipt.counterIdLabel);
-        await this.enableSwitcher(receipts.headersDetails.showTaxNumber);
-        await this.clearAndType(receipts.headersDetails.taxLabel, receipt.taxLabel);
-        await this.clearAndType(receipts.headersDetails.taxNumber, receipt.taxNumber);
-        await this.enableSwitcher(receipts.headersDetails.showOrderNote);
-
-        // save receipt
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
+        // labels only render while their switch is on
+        for (const label of headerSwitches) {
+            await this.enableSwitch(label);
+        }
+        await this.clearAndType(receipts.input('Phone Label'), receipt.phoneLabel);
+        await this.clearAndType(receipts.input('Email Label'), receipt.emailLabel);
+        await this.clearAndType(receipts.input('Cashier Name Label'), receipt.cashierNameLabel);
+        await this.clearAndType(receipts.input('Counter Name Label'), receipt.counterNameLabel);
+        await this.clearAndType(receipts.input('Invoice/Order ID Label'), receipt.invoiceIdLabel);
+        await this.clearAndType(receipts.input('Customer Name Label'), receipt.customerNameLabel);
+        await this.clearAndType(receipts.input('Customer ID Label'), receipt.counterIdLabel);
+        await this.clearAndType(receipts.input('Vat/Tax Label'), receipt.taxLabel);
+        await this.clearAndType(receipts.input('Vat/Tax Number'), receipt.taxNumber);
+        await this.saveReceipt();
     }
 
     // set receipt item details
     async setReceiptItemDetails(receipt: receipt['itemDetails']) {
         await this.goToReceipts();
-        await this.ensureSectionIsOpen(receipts.sections.itemDetailsSection);
+        await this.ensureSectionIsOpen(sections.itemDetailsSection, receipts.switch('Show Unit Cost Column'));
 
-        // item details
-        await this.enableSwitcher(receipts.itemDetails.showUnitCostColumn);
-        await this.clearAndType(receipts.itemDetails.productColumnLabel, receipt.productColumnLabel);
-        await this.clearAndType(receipts.itemDetails.unitCostColumnLabel, receipt.unitCostColumnLabel);
-        await this.clearAndType(receipts.itemDetails.quantityColumnLabel, receipt.quantityColumnLabel);
-        await this.clearAndType(receipts.itemDetails.totalColumnLabel, receipt.totalColumnLabel);
-        await this.enableSwitcher(receipts.itemDetails.showDiscountRow);
-        await this.enableSwitcher(receipts.itemDetails.showTaxRow);
-        await this.enableSwitcher(receipts.itemDetails.showFeeRow);
-        await this.enableSwitcher(receipts.itemDetails.showPaymentMethod);
-
-        // save receipt
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
+        for (const label of itemSwitches) {
+            await this.enableSwitch(label);
+        }
+        await this.clearAndType(receipts.input('Product Column Label'), receipt.productColumnLabel);
+        await this.clearAndType(receipts.input('Unit Cost Column Label'), receipt.unitCostColumnLabel);
+        await this.clearAndType(receipts.input('Quantity Column Label'), receipt.quantityColumnLabel);
+        await this.clearAndType(receipts.input('Total Column Label'), receipt.totalColumnLabel);
+        await this.saveReceipt();
     }
 
     // set receipt footer details
     async setReceiptFooterDetails(footerText: string) {
         await this.goToReceipts();
-        await this.ensureSectionIsOpen(receipts.sections.footerDetailsSection);
+        await this.ensureSectionIsOpen(sections.footerDetailsSection, receipts.switch('Show Footer section'));
 
-        // footer details
-        await this.enableSwitcher(receipts.footerDetails.showFooterSection);
-        await this.typeFrameSelector(receipts.footerDetails.footerIframe, receipts.footerDetails.footerHtmlBody, footerText);
-
-        // save receipt
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.receipts, receipts.saveReceipt);
+        await this.enableSwitch('Show Footer section');
+        await this.clearAndType(receipts.footerDetails.footerText, footerText);
+        await this.saveReceipt();
     }
 }
