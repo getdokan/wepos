@@ -85,6 +85,11 @@ pnpm-lock.yaml
 .env.production.local
 .env.local
 
+# wp-env override: local Pro setups point it at a sibling wepos-pro checkout; CI writes its own on
+# Pro runs (e2e_api_tests.yml "Add wepos-pro to wp-env"). Never commit one: wp-env always reads it,
+# so it would load Pro into lite runs too.
+.wp-env.override.json
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
