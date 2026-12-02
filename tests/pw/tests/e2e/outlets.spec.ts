@@ -49,12 +49,12 @@ test.describe('Outlets test', () => {
 
     test('admin can edit counter', { tag: ['@pro'] }, async () => {
         const [, , counterName] = await apiUtils.createCounter(outletId, payloads.createCounter(), payloads.adminAuth);
-        await admin.editCounter(counterName, data.counter());
+        await admin.editCounter(outletName, counterName, data.counter());
     });
 
     test('admin can delete counter', { tag: ['@pro'] }, async () => {
         const [, , counterName] = await apiUtils.createCounter(outletId, payloads.createCounter(), payloads.adminAuth);
-        await admin.deleteCounter(counterName);
+        await admin.deleteCounter(outletName, counterName);
     });
 
     test('admin can assign new cashier', { tag: ['@pro'] }, async () => {
@@ -62,12 +62,15 @@ test.describe('Outlets test', () => {
     });
 
     test('admin can assign existing cashier', { tag: ['@pro'] }, async () => {
-        const [, , cashierName] = await apiUtils.createUser({ ...payloads.createUser(), roles: 'cashier' }, payloads.adminAuth);
-        await admin.addCashier(outletName, cashierName, true);
+        const user = { ...payloads.createUser(), roles: 'cashier' };
+        await apiUtils.createUser(user, payloads.adminAuth);
+        await admin.addCashier(outletName, { ...data.cashier(), firstName: user.first_name, lastName: user.last_name, email: user.email }, true);
     });
 
     test('admin can delete cashier', { tag: ['@pro'] }, async () => {
-        const [, , cashierName] = await apiUtils.createCashier(outletId, payloads.createCashier(), payloads.adminAuth);
-        await admin.deleteCashier(outletName, cashierName);
+        const cashier = payloads.createCashier();
+        await apiUtils.createCashier(outletId, cashier, payloads.adminAuth);
+        // the card lists cashiers by "first last"
+        await admin.deleteCashier(outletName, `${cashier.first_name} ${cashier.last_name}`);
     });
 });

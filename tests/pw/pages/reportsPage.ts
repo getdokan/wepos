@@ -5,6 +5,15 @@ import { data } from '@utils/testData';
 
 // selectors
 const reports = selector.admin.wepos.reports;
+const filters = reports.filters;
+
+// filter trigger per action, plus the label of its "no filter" option (user selects clear instead)
+const filterMap: Record<string, { trigger: string; allLabel?: string; searchable: boolean }> = {
+    'by-outlet': { trigger: filters.filterByOutlet, allLabel: 'All Outlets', searchable: false },
+    'by-paymentMethod': { trigger: filters.filterByPaymentMethod, allLabel: 'All Methods', searchable: false },
+    'by-customer': { trigger: filters.filterByCustomer, searchable: true },
+    'by-cashier': { trigger: filters.filterByCashier, searchable: true },
+};
 
 export class Reports extends BasePage {
     constructor(page: Page) {
@@ -14,70 +23,49 @@ export class Reports extends BasePage {
     // navigation
 
     async goToReports() {
-        await this.goIfNotThere(data.subUrls.backend.wepos.reports);
+        await this.gotoFresh(data.subUrls.backend.wepos.reports);
+        await this.toBeVisible(reports.reportText);
     }
 
     // reports render properly
     async reportsRenderProperly() {
         await this.goToReports();
 
-        await this.toBeVisible(reports.reportText);
-        await this.toBeVisible(reports.exportReport);
+        // filter bar
+        const { filterInput, result, allOption, clear, ...filterTriggers } = filters;
+        await this.multipleElementVisible(filterTriggers);
 
-        // check if overview elements are  visible
+        // summary cards and widgets
         await this.multipleElementVisible(reports.overview);
-
-        const noReports = await this.isVisible(reports.noReports);
-        if (noReports) {
-            console.log('No reports found');
-        } else {
-            await this.toBeVisible(reports.reportsTable);
-        }
+        await this.multipleElementVisible(reports.widgets);
     }
 
-    // filter reports
+    // filter reports: pick a value and wait for the summary to refetch with it
     async filterReports(input: string, action: string, clearFilter = true) {
+        const filter = filterMap[action];
         await this.goToReports();
-        const filterSectionIsVisible = await this.isVisible(reports.filterSection);
-        !filterSectionIsVisible && (await this.click(reports.filterReport));
 
-        switch (action) {
-            case 'by-paymentMethod':
-                await this.click(reports.filters.filterByPaymentMethod);
-                break;
-
-            case 'by-customer':
-                await this.click(reports.filters.filterByCustomer);
-                break;
-
-            case 'by-outlet':
-                await this.click(reports.filters.filterByOutlet);
-                break;
-
-            case 'by-cashier':
-                await this.click(reports.filters.filterByCashier);
-                break;
-
-            default:
-                break;
+        await this.click(filter.trigger);
+        if (filter.searchable) {
+            await this.clearAndType(filters.filterInput, input);
         }
-        await this.clearAndType(reports.filters.filterInput, input);
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.payment, reports.filters.result(input));
+        await this.clickAndWaitForResponse(data.subUrls.api.wepos.paymentSummary, filters.result(input));
+        await this.toContainText(filter.trigger, input);
 
-        await this.notToHaveCount(reports.filters.closeFilteredResult, 0);
-        clearFilter && (await this.clearFilter());
+        clearFilter && (await this.clearFilter(action));
     }
 
-    // clear filter
-    async clearFilter() {
-        await this.goToReports();
-        await this.clickAndWaitForResponse(data.subUrls.api.wepos.payment, reports.filters.reset);
-        await this.toHaveCount(reports.filters.closeFilteredResult, 0);
-    }
-
-    // export report
-    async exportReport() {
-        await this.goToReports();
-        await this.clickAndWaitForDownload(reports.exportReport);
+    // clear a filter: back to its "all" option, or empty for the user selects
+    async clearFilter(action = 'by-paymentMethod') {
+        const filter = filterMap[action];
+        await this.click(filter.trigger);
+        if (filter.allLabel) {
+            await this.clickAndWaitForResponse(data.subUrls.api.wepos.paymentSummary, filters.allOption(filter.allLabel));
+            await this.toContainText(filter.trigger, filter.allLabel);
+        } else {
+            // user selects carry an inline "Clear" control on the trigger
+            await this.press('Escape');
+            await this.clickAndWaitForResponse(data.subUrls.api.wepos.paymentSummary, filters.clear(filter.trigger));
+        }
     }
 }

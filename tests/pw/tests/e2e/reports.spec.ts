@@ -49,10 +49,8 @@ test.describe('Reports test', () => {
 
     test('admin can clear filter', { tag: ['@pro'] }, async () => {
         await admin.filterReports('Cash', 'by-paymentMethod', false);
-        await admin.clearFilter();
+        await admin.clearFilter('by-paymentMethod');
     });
 
-    test('admin can export sales report', { tag: ['@pro'] }, async () => {
-        await admin.exportReport();
-    });
+    // The React dashboard dropped sales-report export (pro #102), so there is no export test.
 });

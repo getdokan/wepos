@@ -76,6 +76,17 @@ export class BasePage {
         await this.page.reload();
     }
 
+    // load a hash-routed page from the server: goto() to the URL already open is a same-document
+    // navigation, so the app would keep the data it fetched earlier in the spec
+    async gotoFresh(subPath: string): Promise<void> {
+        const withoutHash = (href: string) => href.split('#')[0];
+        const sameDocument = withoutHash(this.getCurrentUrl()) === withoutHash(this.createUrl(subPath));
+        await this.goto(subPath);
+        if (sameDocument) {
+            await this.page.reload({ waitUntil: 'networkidle' });
+        }
+    }
+
     // reload if visible
     async reloadIfVisible(selector: string): Promise<void> {
         const isVisible = await this.isVisible(selector);

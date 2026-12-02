@@ -396,12 +396,12 @@ const outletSchema = z.object({
     name: z.string(),
     email: z.string().email(),
     phone: z.string(),
-    fax: z.string(),
+    fax: z.string().optional(), // dropped from pro's outlet response in the React migration
     website: z.string(),
     created_at: z.coerce.date(),
     updated_at: z.coerce.date(),
     address: addressSchema,
-    meta: z.array(z.unknown()).optional(),
+    meta: z.union([z.array(z.unknown()), z.record(z.unknown())]).optional(), // PHP: [] when empty, {} when keyed (e.g. vendor_id from the React form)
     cashiers: z.array(z.unknown()).optional(),
     counters: z.array(z.unknown()).optional(),
     _links: linksSchema.optional(),
@@ -520,7 +520,7 @@ export const schemas = {
                 name: z.string(),
                 email: z.string().email(),
                 phone: z.string(),
-                fax: z.string(),
+                fax: z.string().optional(), // dropped from pro's outlet response in the React migration
                 website: z.string(),
                 created_at: z.coerce.date(),
                 updated_at: z.coerce.date(),

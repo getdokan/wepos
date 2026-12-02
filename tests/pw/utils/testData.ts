@@ -143,8 +143,9 @@ export const data = {
         firstName: faker.person.firstName(),
         lastName: faker.person.lastName(),
         email: faker.internet.email(),
+        password: String(USER_PASSWORD),
         phone: faker.phone.number(),
-        website: 'cashier.com',
+        website: 'https://cashier.com',
     }),
 
     productDetails: () => ({
@@ -162,8 +163,9 @@ export const data = {
     cashierProfileDetails: {
         firstName: 'admin',
         lastName: 'a1',
-        phone: '1234567890',
-        address: 'abc street, New York, US',
+        // random so a rerun still changes the form; the React save button stays disabled until something does
+        phone: faker.string.numeric(10),
+        address: `${faker.location.streetAddress()}, New York, US`,
     },
 
     paymentGateway: {
@@ -286,7 +288,7 @@ export const data = {
                 reports: 'wp-admin/admin.php?page=wepos-dashboard#/reports',
                 settings: 'wp-admin/admin.php?page=wepos-dashboard#/settings',
                 viewPos: 'wepos/#/',
-                license: 'wp-admin/admin.php?page=wepos-license',
+                license: 'wp-admin/admin.php?page=wepos-dashboard#/license',
 
                 submenu: {
                     products: 'wepos/#/products',
@@ -320,10 +322,14 @@ export const data = {
                 receipts: 'wepos/v1/receipts',
                 cashiers: 'wepos/v1/cashiers',
                 payment: 'wepos/v1/payment',
+                paymentSummary: 'wepos/v1/payment/summary',
                 profile: 'wepos/v1/profile',
                 products: 'wepos/v1/products',
                 orders: 'wepos/v1/orders',
                 customers: 'wepos/v1/customers',
+                licenseActivate: 'wepos/v1/license/activate',
+                licenseDeactivate: 'wepos/v1/license/deactivate',
+                licenseStatus: 'wepos/v1/license/status',
                 posDashboard: ['wepos/v1/settings', '/wepos/v1/taxes', 'wepos/v1/products', 'wepos/v1/payment/gateways', 'wepos/v1/receipts', 'wc/v3/products/categories'],
             },
 
