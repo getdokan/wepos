@@ -103,26 +103,67 @@ const productsAPI = {
   },
 
   // Fetch products page by page sequentially, pushing each page to the store
-  // via the onPageLoaded callback (matches the Vue loading pattern)
+  // via the onPageLoaded callback (matches the Vue loading pattern).
+  //
+  // Each page is retried before giving up on it. A page that still fails is
+  // skipped so later (older) products keep loading, and is reported in
+  // `failedPages` so the POS can warn that search may miss products. Throws
+  // only when the first page fails, since the page count is unknown then.
   fetchProductsPageByPage: async (
     onPageLoaded: (products: POSProduct[]) => void,
-  ): Promise<void> => {
+  ): Promise<{ failedPages: number[] }> => {
+    const MAX_ATTEMPTS = 3;
+    const failedPages: number[] = [];
     let page = 1;
     let totalPages = 1;
 
-    do {
+    const fetchPage = async (pageNumber: number): Promise<Response> => {
       const params = appendActiveOutletId(new URLSearchParams());
       params.set('status', 'publish');
       params.set('per_page', '30');
-      params.set('page', page.toString());
+      params.set('page', pageNumber.toString());
 
-      const response = (await apiFetch({
-        path: `${API_BASE.WEPOS}/products?${params.toString()}`,
-        parse: false,
-      })) as Response;
+      let lastError: unknown;
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        try {
+          const response = (await apiFetch({
+            path: `${API_BASE.WEPOS}/products?${params.toString()}`,
+            parse: false,
+          })) as Response;
+
+          if (response.ok) {
+            return response;
+          }
+
+          lastError = new Error(`HTTP error! status: ${response.status}`);
+        } catch (error) {
+          // apiFetch rejects with the Response itself on non-2xx when parse is false.
+          lastError = error;
+        }
+
+        if (attempt < MAX_ATTEMPTS) {
+          await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        }
+      }
+
+      throw lastError;
+    };
+
+    do {
+      let response: Response;
+
+      try {
+        response = await fetchPage(page);
+      } catch (error) {
+        if (page === 1) {
+          throw error;
+        }
+
+        console.error(`Error fetching products page ${page}:`, error);
+        failedPages.push(page);
+        page += 1;
+        continue;
       }
 
       const products = (await response.json()) as POSProduct[];
@@ -137,6 +178,8 @@ const productsAPI = {
 
       page += 1;
     } while (page <= totalPages);
+
+    return { failedPages };
   },
 
   getProduct: async (id: number): Promise<Product> => {
