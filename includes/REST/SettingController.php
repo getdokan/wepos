@@ -192,13 +192,6 @@ class SettingController extends \WP_REST_Controller {
 			}
 		}
 
-		// Receipt header/footer are rendered as HTML on every till; strip scripts
-		// from values saved before save-time sanitizing existed.
-		foreach ( [ 'receipt_header', 'receipt_footer' ] as $receipt_key ) {
-			if ( isset( $settings['wepos_receipts'][ $receipt_key ] ) ) {
-				$settings['wepos_receipts'][ $receipt_key ] = wp_kses_post( (string) $settings['wepos_receipts'][ $receipt_key ] );
-			}
-		}
 
 		// WooCommerce tax settings
 		$settings['woo_tax'] = [
@@ -399,6 +392,13 @@ class SettingController extends \WP_REST_Controller {
 		// settings UI hides restricted tabs/fields using the `_permissions` payload below.
 		$settings['_permissions'] = $this->build_permissions_payload( $user_id );
 
+		// Receipt header/footer are rendered as HTML on every till. Strip scripts last,
+		// after outlet merges and the wepos_settings_for_user filter, so values saved
+		// before this sanitizing existed (or by an extension) are never served raw.
+		if ( isset( $settings['wepos_receipts'] ) && is_array( $settings['wepos_receipts'] ) ) {
+			$settings['wepos_receipts'] = $this->sanitize_receipt_fields( $settings['wepos_receipts'] );
+		}
+
 		return rest_ensure_response( $settings );
 	}
 
@@ -500,6 +500,12 @@ class SettingController extends \WP_REST_Controller {
 		 * @param array            $params    Settings data.
 		 * @param \WP_REST_Request $request   REST request.
 		 */
+		// Sanitize before extensions see the payload: a wepos_pre_save_settings handler
+		// (e.g. Pro's Dokan vendor save) skips save_global_settings().
+		if ( isset( $params['wepos_receipts'] ) && is_array( $params['wepos_receipts'] ) ) {
+			$params['wepos_receipts'] = $this->sanitize_receipt_fields( $params['wepos_receipts'] );
+		}
+
 		$handled = apply_filters( 'wepos_pre_save_settings', null, $outlet_id, $params, $request );
 
 		if ( is_wp_error( $handled ) ) {
@@ -856,12 +862,13 @@ class SettingController extends \WP_REST_Controller {
 			$existing = get_option( 'wepos_receipts', [] );
 			$clean    = [];
 
-			// Only known receipt fields, as safe post HTML (formatting and images, no scripts).
+			// Only known receipt fields (already sanitized in update_settings()).
 			foreach ( array_keys( wepos_get_settings_fields()['wepos_receipts'] ?? [] ) as $receipt_key ) {
 				if ( isset( $params['wepos_receipts'][ $receipt_key ] ) ) {
-					$clean[ $receipt_key ] = wp_kses_post( (string) $params['wepos_receipts'][ $receipt_key ] );
+					$clean[ $receipt_key ] = $params['wepos_receipts'][ $receipt_key ];
 				}
 			}
+			$clean = $this->sanitize_receipt_fields( $clean );
 
 			update_option( 'wepos_receipts', array_merge( (array) $existing, $clean ) );
 		}
@@ -927,6 +934,32 @@ class SettingController extends \WP_REST_Controller {
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Sanitize a wepos_receipts payload.
+	 *
+	 * Header and footer allow safe post HTML (formatting, images) but nothing
+	 * that runs; any other value is plain text.
+	 *
+	 * @since WEPOS_SINCE
+	 *
+	 * @param array $receipts Receipt settings.
+	 *
+	 * @return array
+	 */
+	private function sanitize_receipt_fields( array $receipts ) {
+		foreach ( $receipts as $key => $value ) {
+			if ( in_array( $key, [ 'receipt_header', 'receipt_footer' ], true ) ) {
+				$receipts[ $key ] = wp_kses_post( (string) $value );
+			} elseif ( is_scalar( $value ) ) {
+				$receipts[ $key ] = sanitize_text_field( (string) $value );
+			} else {
+				unset( $receipts[ $key ] );
+			}
+		}
+
+		return $receipts;
 	}
 
 	/**
