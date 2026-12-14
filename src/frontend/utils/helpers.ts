@@ -175,6 +175,18 @@ const tryParseFinite = (value: unknown): number | null => {
 // Coerce unknown to a finite number, with 0 as the fallback.
 export const toFiniteNumber = (value: unknown): number => tryParseFinite(value) ?? 0;
 
+// The store's number of price decimals (WooCommerce "Number of decimals",
+// kept in sync with outlet overrides by usePOSData). Defaults to 2.
+export const getPriceDecimals = (): number => {
+  const decimals = parseInt(String(window?.wepos?.currency_format_num_decimals ?? ''), 10);
+  return Number.isFinite(decimals) && decimals >= 0 ? decimals : 2;
+};
+
+// Format an amount for an order payload with the store's decimals, so a
+// 3-decimal (or 0-decimal) store isn't rounded to 2 before WooCommerce sees it.
+export const toPriceDecimals = (value: unknown): string =>
+  toFiniteNumber(value).toFixed(getPriceDecimals());
+
 // First present (not null/undefined/'') and parseable value in the chain; 0 counts as present. Returns null if none.
 export const firstPresentNumber = (...values: unknown[]): number | null => {
   for (const value of values) {
