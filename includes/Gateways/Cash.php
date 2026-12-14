@@ -1,8 +1,6 @@
 <?php
 namespace WeDevs\WePOS\Gateways;
 
-use Automattic\WooCommerce\Enums\OrderInternalStatus;
-
 /**
 * Cash gateway payment for POS
 */
@@ -150,9 +148,9 @@ class Cash extends \WC_Payment_Gateway {
             sprintf( __( 'Refunded %1$s - Reason: %2$s', 'wepos' ), $amount, $reason ) // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
         );
 
-        $order->update_status(OrderInternalStatus::REFUNDED );
-        $order->save();
-
+        // Leave the status to WooCommerce: wc_create_refund() marks the order refunded
+        // only once the whole amount is returned. Forcing it here made WooCommerce
+        // auto-refund the remaining balance on every partial refund.
         return true;
     }
  }
