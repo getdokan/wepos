@@ -192,6 +192,14 @@ class SettingController extends \WP_REST_Controller {
 			}
 		}
 
+		// Receipt header/footer are rendered as HTML on every till; strip scripts
+		// from values saved before save-time sanitizing existed.
+		foreach ( [ 'receipt_header', 'receipt_footer' ] as $receipt_key ) {
+			if ( isset( $settings['wepos_receipts'][ $receipt_key ] ) ) {
+				$settings['wepos_receipts'][ $receipt_key ] = wp_kses_post( (string) $settings['wepos_receipts'][ $receipt_key ] );
+			}
+		}
+
 		// WooCommerce tax settings
 		$settings['woo_tax'] = [
 			'wc_tax_enabled'          => get_option( 'woocommerce_calc_taxes', 'no' ),
@@ -457,7 +465,9 @@ class SettingController extends \WP_REST_Controller {
 			$config = Caps::section_config( $section );
 
 			if ( null === $config ) {
-				if ( ! wepos_current_user_can_manage() ) {
+				// Store-wide sections (receipts, appearance, ...). wepos_current_user_can_manage()
+				// also passes for assigned cashiers, so use the admin-section check instead.
+				if ( ! Caps::can_edit( $section, $user_id ) ) {
 					unset( $params[ $section ] );
 				}
 				continue;
@@ -842,10 +852,18 @@ class SettingController extends \WP_REST_Controller {
 			update_option( 'wepos_general', $updated );
 		}
 
-		if ( isset( $params['wepos_receipts'] ) ) {
+		if ( isset( $params['wepos_receipts'] ) && is_array( $params['wepos_receipts'] ) ) {
 			$existing = get_option( 'wepos_receipts', [] );
-			$updated = array_merge( $existing, $params['wepos_receipts'] );
-			update_option( 'wepos_receipts', $updated );
+			$clean    = [];
+
+			// Only known receipt fields, as safe post HTML (formatting and images, no scripts).
+			foreach ( array_keys( wepos_get_settings_fields()['wepos_receipts'] ?? [] ) as $receipt_key ) {
+				if ( isset( $params['wepos_receipts'][ $receipt_key ] ) ) {
+					$clean[ $receipt_key ] = wp_kses_post( (string) $params['wepos_receipts'][ $receipt_key ] );
+				}
+			}
+
+			update_option( 'wepos_receipts', array_merge( (array) $existing, $clean ) );
 		}
 
 		if ( isset( $params['wepos_appearance'] ) && is_array( $params['wepos_appearance'] ) ) {
