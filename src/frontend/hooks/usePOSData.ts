@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
+import { toast } from '@wedevs/plugin-ui';
 import { posAPI } from '../api';
 import { POSCartData, POSOrderData } from '../types';
 import { getFromLocalStorage, setToLocalStorage, getSessionScopedKey } from '../utils/helpers';
@@ -95,8 +97,15 @@ export const usePOSData = () => {
     // Clear existing products before loading fresh
     setProducts([]);
     let isFirstPage = true;
+    // Search runs on the loaded list only, so tell the cashier when it is incomplete.
+    const warnIncomplete = () => {
+      toast.error(
+        __('Some products could not be loaded, so search may not find them. Reload the POS to try again.', 'wepos'),
+        { duration: Infinity },
+      );
+    };
     try {
-      await posAPI.products.fetchProductsPageByPage((pageProducts) => {
+      const { failedPages } = await posAPI.products.fetchProductsPageByPage((pageProducts) => {
         appendProducts(pageProducts);
         // Hide loading spinner after first page arrives (matches Vue behavior)
         if (isFirstPage) {
@@ -104,8 +113,12 @@ export const usePOSData = () => {
           isFirstPage = false;
         }
       });
+      if (failedPages.length) {
+        warnIncomplete();
+      }
     } catch (error) {
       console.error('Error fetching products:', error);
+      warnIncomplete();
     } finally {
       setProductsLoading(false);
     }
