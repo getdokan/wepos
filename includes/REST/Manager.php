@@ -224,18 +224,41 @@ class Manager {
             return;
         }
 
+        $parent = wc_get_product( $variation->get_parent_id() );
+
+        if ( ! $parent ) {
+            return;
+        }
+
+        // Map the labels the POS shows ("Size") to attribute keys ("pa_size" / "size").
+        // "Any" attributes arrive with id 0, so the label is the only reliable link.
+        $keys_by_label = [];
+        foreach ( $parent->get_attributes() as $parent_attribute ) {
+            if ( ! $parent_attribute instanceof \WC_Product_Attribute ) {
+                continue;
+            }
+
+            $key = sanitize_title( $parent_attribute->get_name() );
+
+            $keys_by_label[ wc_attribute_label( $parent_attribute->get_name(), $parent ) ] = $key;
+            $keys_by_label[ $parent_attribute->get_name() ]                              = $key;
+        }
+
+        $variation_attributes = $variation->get_variation_attributes( false );
+
         foreach ( $selected as $attribute ) {
             if ( ! is_array( $attribute ) || empty( $attribute['name'] ) || ! isset( $attribute['option'] ) || '' === (string) $attribute['option'] ) {
                 continue;
             }
 
             $option   = wc_clean( (string) $attribute['option'] );
-            $taxonomy = ! empty( $attribute['id'] ) ? wc_attribute_taxonomy_name_by_id( absint( $attribute['id'] ) ) : '';
-            $meta_key = $taxonomy ? $taxonomy : sanitize_title( $attribute['name'] );
+            $meta_key = ! empty( $attribute['id'] )
+                ? wc_attribute_taxonomy_name_by_id( absint( $attribute['id'] ) )
+                : ( $keys_by_label[ (string) $attribute['name'] ] ?? '' );
+            $taxonomy = ( $meta_key && taxonomy_exists( $meta_key ) ) ? $meta_key : '';
 
             // Only fill attributes the variation leaves open ("Any"); never override a fixed one.
-            $variation_attributes = $variation->get_variation_attributes( false );
-            if ( ! array_key_exists( $meta_key, $variation_attributes ) || '' !== (string) $variation_attributes[ $meta_key ] ) {
+            if ( ! $meta_key || ! array_key_exists( $meta_key, $variation_attributes ) || '' !== (string) $variation_attributes[ $meta_key ] ) {
                 continue;
             }
 
