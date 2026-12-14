@@ -1,6 +1,9 @@
 <?php
 namespace WeDevs\WePOS\Admin;
 
+use Exception;
+use WP_Error;
+
 /**
 * Admin Settings Class
 *
@@ -57,7 +60,9 @@ class Settings {
      */
     public function save_settings_value() {
         try {
-            if ( ! wepos_current_user_can_manage() ) {
+            // Store-wide settings: an assigned cashier passes wepos_current_user_can_manage(),
+            // so saving is limited to shop managers and administrators.
+            if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
                 throw new Exception( __( 'You are not authorized to perform this action.', 'wepos' ), 401 );
             }
 
@@ -66,9 +71,14 @@ class Settings {
                 throw new Exception( __( 'Invalid nonce', 'wepos' ), 403 );
             }
 
-            $option_name = $_post_data['section'];
+            $option_name = isset( $_post_data['section'] ) ? sanitize_key( $_post_data['section'] ) : '';
 
             if ( empty( $option_name ) ) {
+                throw new Exception( __( 'Setting not saved properly', 'wepos' ), 400 );
+            }
+
+            // Only wePOS's own settings sections may be written, never an arbitrary option.
+            if ( ! in_array( $option_name, wp_list_pluck( $this->get_settings_sections(), 'id' ), true ) ) {
                 throw new Exception( __( 'Setting not saved properly', 'wepos' ), 400 );
             }
 
