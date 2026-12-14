@@ -171,8 +171,9 @@ class Manager {
             $is_manage_stock      = $product->get_manage_stock();
             $is_backorder_allowed = $product->get_backorders();
 
+            // Skip only this line: later lines may still be stock-managed.
             if ( ! $is_manage_stock || 'no' !== $is_backorder_allowed ) {
-                return $order;
+                continue;
             }
 
             // Stock this order already took (held / updated orders) is still available to it.
