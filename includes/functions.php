@@ -228,14 +228,16 @@ function wepos_get_settings_fields() {
                 'label'   => __( 'Order receipt header', 'wepos' ),
                 'desc'    => __( 'Enter your order receipt header', 'wepos' ),
                 'type'    => 'wpeditor',
-                'default' => get_option( 'blogname' )
+                'default' => get_option( 'blogname' ),
+                'sanitize_callback' => 'wp_kses_post',
             ],
             'receipt_footer' => [
                 'name'    => 'receipt_footer',
                 'label'   => __( 'Order receipt footer', 'wepos' ),
                 'desc'    => __( 'Enter your order receipt footer text', 'wepos' ),
                 'type'    => 'wpeditor',
-                'default' => __( 'Thank you', 'wepos' )
+                'default' => __( 'Thank you', 'wepos' ),
+                'sanitize_callback' => 'wp_kses_post',
             ],
         ],
     ];
