@@ -39,6 +39,7 @@ class Manager {
         add_filter( 'woocommerce_rest_prepare_tax', [ $this, 'tax_response' ], 10, 3 );
         add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'validate_item_stock_before_order' ], 10, 3 );
         add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'convert_inclusive_line_totals' ], 20, 3 );
+        add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'apply_outlet_currency' ], 30, 3 );
     }
 
     /**
@@ -182,6 +183,37 @@ class Manager {
             if ( $order_quantity > $stock_quantity ) {
                 throw new \WC_REST_Exception( 'woocommerce_rest_invalid_product_quantity', sprintf( __( 'The item %s already out of stock. Please remove this from cart', 'wepos' ), $product->get_name() ), 400 );
             }
+        }
+
+        return $order;
+    }
+
+    /**
+     * Record a new POS order in the currency the register shows.
+     *
+     * An outlet (or a Dokan vendor) can override the store currency; the
+     * register then displays prices in that currency, but WooCommerce's REST
+     * schema defaults `currency` to the store currency. Resolve the currency
+     * the same way the register's settings are resolved and apply it, so the
+     * order, receipt and reports match what the cashier and customer saw.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WC_Order        $order    Order being created.
+     * @param \WP_REST_Request $request  Request.
+     * @param bool             $creating Whether this is a new order.
+     *
+     * @return \WC_Order
+     */
+    public function apply_outlet_currency( $order, $request, $creating ) {
+        if ( ! $creating || ! $order instanceof \WC_Order || empty( $order->get_meta( '_wepos_is_pos_order' ) ) ) {
+            return $order;
+        }
+
+        $currency = wepos_get_pos_currency( absint( $order->get_meta( '_wepos_outlet_id' ) ) );
+
+        if ( $currency && $currency !== $order->get_currency() ) {
+            $order->set_currency( $currency );
         }
 
         return $order;

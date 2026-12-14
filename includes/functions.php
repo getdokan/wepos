@@ -715,3 +715,47 @@ function wepos_get_vendor_id_for_user( $user_id = null ) {
     // other user types such as cashiers with an active POS session.
     return absint( apply_filters( 'wepos_resolve_vendor_id', 0, $user_id ) );
 }
+
+/**
+ * Get the currency the register shows for the current user at an outlet.
+ *
+ * Resolved in the same order as GET /wepos/v1/settings: the store currency,
+ * then the outlet's override, then extension overlays on
+ * `wepos_settings_for_user` (e.g. Dokan vendor and vendor-outlet settings).
+ *
+ * @since WEPOS_SINCE
+ *
+ * @param int $outlet_id Outlet ID (0 = no outlet).
+ *
+ * @return string Currency code.
+ */
+function wepos_get_pos_currency( $outlet_id = 0 ) {
+    $outlet_id = absint( $outlet_id );
+    $currency  = get_woocommerce_currency();
+
+    if ( $outlet_id ) {
+        $overrides = get_option( "wepos_outlet_settings_{$outlet_id}", [] );
+
+        if ( is_array( $overrides ) && ! empty( $overrides['woo_general']['currency'] ) ) {
+            $currency = (string) $overrides['woo_general']['currency'];
+        }
+    }
+
+    $request = new WP_REST_Request( 'GET', '/wepos/v1/settings' );
+    $request->set_param( 'outlet_id', $outlet_id );
+
+    /** This filter is documented in includes/REST/SettingController.php */
+    $settings = apply_filters( 'wepos_settings_for_user', [ 'woo_general' => [ 'currency' => $currency ] ], $outlet_id, $request );
+
+    if ( ! empty( $settings['woo_general']['currency'] ) ) {
+        $currency = (string) $settings['woo_general']['currency'];
+    }
+
+    $currency = strtoupper( $currency );
+
+    if ( ! array_key_exists( $currency, get_woocommerce_currencies() ) ) {
+        $currency = get_woocommerce_currency();
+    }
+
+    return apply_filters( 'wepos_pos_currency', $currency, $outlet_id );
+}
