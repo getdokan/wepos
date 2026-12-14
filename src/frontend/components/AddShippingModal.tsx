@@ -16,6 +16,7 @@ import {
 } from '@wedevs/plugin-ui';
 import { RadioGroup, RadioGroupItem } from '@wedevs/plugin-ui';
 import { POSShippingLine } from '../types';
+import { toPriceDecimals } from '../utils/helpers';
 
 interface AddShippingModalProps {
   isOpen: boolean;
@@ -65,7 +66,7 @@ const AddShippingModal: React.FC<AddShippingModalProps> = ({
     onAddShipping({
       method_title: methodTitle.trim() || 'Shipping',
       method_id: methodId || 'flat_rate',
-      total: (parseFloat(amount) || 0).toFixed(2),
+      total: toPriceDecimals(parseFloat(amount) || 0),
       tax_status: taxStatus,
       tax_class: taxClass === '_standard' ? '' : taxClass,
       amount_includes_tax: amountIncludesTax,
