@@ -39,6 +39,7 @@ class Manager {
         add_filter( 'woocommerce_rest_prepare_tax', [ $this, 'tax_response' ], 10, 3 );
         add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'validate_item_stock_before_order' ], 10, 3 );
         add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'convert_inclusive_line_totals' ], 20, 3 );
+        add_action( 'woocommerce_rest_set_order_item', [ $this, 'apply_selected_variation_attributes' ], 10, 2 );
     }
 
     /**
@@ -185,6 +186,72 @@ class Manager {
         }
 
         return $order;
+    }
+
+    /**
+     * Save the cashier's picks for "Any" variation attributes on the order line.
+     *
+     * WC_Order_Item_Product::set_product() copies the variation's own attributes,
+     * which are empty for "Any" (e.g. size = ""). The POS posts the picked values
+     * as `_wepos_selected_attributes`; write them as the same attribute meta the
+     * WooCommerce checkout stores (taxonomy term slug, or the custom value).
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WC_Order_Item $item   Order item being created or updated.
+     * @param array          $posted Posted line item data.
+     *
+     * @return void
+     */
+    public function apply_selected_variation_attributes( $item, $posted ) {
+        if ( ! $item instanceof \WC_Order_Item_Product ) {
+            return;
+        }
+
+        $raw = $item->get_meta( '_wepos_selected_attributes', true );
+
+        if ( '' === $raw ) {
+            return;
+        }
+
+        // Transport only: never keep it on the order line.
+        $item->delete_meta_data( '_wepos_selected_attributes' );
+
+        $variation = $item->get_variation_id() ? wc_get_product( $item->get_variation_id() ) : null;
+        $selected  = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+
+        if ( ! $variation instanceof \WC_Product_Variation || ! is_array( $selected ) ) {
+            return;
+        }
+
+        foreach ( $selected as $attribute ) {
+            if ( ! is_array( $attribute ) || empty( $attribute['name'] ) || ! isset( $attribute['option'] ) || '' === (string) $attribute['option'] ) {
+                continue;
+            }
+
+            $option   = wc_clean( (string) $attribute['option'] );
+            $taxonomy = ! empty( $attribute['id'] ) ? wc_attribute_taxonomy_name_by_id( absint( $attribute['id'] ) ) : '';
+            $meta_key = $taxonomy ? $taxonomy : sanitize_title( $attribute['name'] );
+
+            // Only fill attributes the variation leaves open ("Any"); never override a fixed one.
+            $variation_attributes = $variation->get_variation_attributes( false );
+            if ( ! array_key_exists( $meta_key, $variation_attributes ) || '' !== (string) $variation_attributes[ $meta_key ] ) {
+                continue;
+            }
+
+            if ( $taxonomy ) {
+                $term = get_term_by( 'name', $option, $taxonomy );
+                $term = $term ? $term : get_term_by( 'slug', sanitize_title( $option ), $taxonomy );
+
+                if ( ! $term ) {
+                    continue;
+                }
+
+                $option = $term->slug;
+            }
+
+            $item->update_meta_data( $meta_key, $option );
+        }
     }
 
     /**
