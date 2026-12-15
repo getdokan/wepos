@@ -15,6 +15,36 @@ class Manager {
     public function __construct() {
         add_action( 'plugins_loaded', [ $this, 'init_gateways' ], 11, 1 );
         add_filter( 'woocommerce_payment_gateways', [ $this, 'payment_gateways' ] );
+        add_filter( 'woocommerce_available_payment_gateways', [ $this, 'hide_pos_gateways_outside_register' ], 999 );
+    }
+
+    /**
+     * Keep POS gateways off the website.
+     *
+     * POS gateways complete orders without taking money, so they are only
+     * offered on the register. This covers every gateway registered through
+     * `wepos_register_gateway`, whatever its own `is_available()` says.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WC_Payment_Gateway[] $gateways Available gateways keyed by ID.
+     *
+     * @return \WC_Payment_Gateway[]
+     */
+    public function hide_pos_gateways_outside_register( $gateways ) {
+        if ( ! is_array( $gateways ) || wepos_is_frontend() ) {
+            return $gateways;
+        }
+
+        $pos_classes = array_map( 'strtolower', array_keys( $this->available_gateway() ) );
+
+        foreach ( $gateways as $id => $gateway ) {
+            if ( is_object( $gateway ) && in_array( strtolower( get_class( $gateway ) ), $pos_classes, true ) ) {
+                unset( $gateways[ $id ] );
+            }
+        }
+
+        return $gateways;
     }
 
     /**

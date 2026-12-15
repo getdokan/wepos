@@ -21,6 +21,29 @@ class PaymentController extends \WC_REST_Orders_Controller {
     protected $base = 'payment';
 
     /**
+     * Whether a register payment is being processed right now.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @var bool
+     */
+    protected static $processing_pos_payment = false;
+
+    /**
+     * Whether the current call stack is inside a register payment request.
+     *
+     * POS gateways (Cash, Card, ...) complete orders without taking money,
+     * so they must only run when the register asks them to.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @return bool
+     */
+    public static function is_processing_pos_payment() {
+        return self::$processing_pos_payment;
+    }
+
+    /**
      * Register all routes related with payment
      *
      * @since 1.1.2
@@ -32,7 +55,7 @@ class PaymentController extends \WC_REST_Orders_Controller {
             array(
                 'methods'  => \WP_REST_Server::READABLE,
                 'callback' => array( $this, 'get_available_gateways' ),
-                'permission_callback' => '__return_true',
+                'permission_callback' => array( $this, 'get_gateways_permissions_check' ),
                 'args'     => $this->get_collection_params()
             ),
         ) );
@@ -84,6 +107,27 @@ class PaymentController extends \WC_REST_Orders_Controller {
     }
 
     /**
+     * Payment gateways list permission callback
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WP_REST_Request $request Full details about the request.
+     *
+     * @return bool|\WP_Error
+     */
+    public function get_gateways_permissions_check( $request ) {
+        $has_permission = wepos_user_can_access_pos()
+            || current_user_can( 'publish_shop_orders' )
+            || current_user_can( 'manage_woocommerce' );
+
+        if ( ! apply_filters( "wepos_rest_{$this->base}_gateways_check_permissions", $has_permission, $request ) ) {
+            return new \WP_Error( 'wepos_rest_cannot_view', __( 'Sorry, you cannot access this resources.', 'wepos' ), array( 'status' => rest_authorization_required_code() ) );
+        }
+
+        return true;
+    }
+
+    /**
      * Get available gateways
      *
      * @since 1.0.0
@@ -128,7 +172,14 @@ class PaymentController extends \WC_REST_Orders_Controller {
             return new \WP_Error( 'no-payment-gateway', __( 'No payment gateway found for processing this payment', 'wepos' ), [ 'status' => 401 ] );
         }
 
-        $process_payment = $chosen_gateway->process_payment( $request['id'] );
+        self::$processing_pos_payment = true;
+
+        try {
+            $process_payment = $chosen_gateway->process_payment( $request['id'] );
+        } finally {
+            self::$processing_pos_payment = false;
+        }
+
         return rest_ensure_response( $process_payment );
     }
 
