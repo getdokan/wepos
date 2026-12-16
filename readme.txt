@@ -7,7 +7,7 @@ Tested up to: 6.9.4
 WC requires at least: 10.5.0
 WC tested up to: 10.7.0
 Requires PHP: 7.4
-Stable tag: 2.0.3
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -162,6 +162,11 @@ wePOS uses the Appsero SDK to collect telemetry data (only with user permission)
 5. Intuitive Checkout
 
 ## Changelog
+
+= v2.1.0 ( December 16, 2026 ) =
+- **fix:** Security fix: the wePOS Cash payment option now only works at the POS register. Before, it could show up when customers paid for an order on your website, and choosing it marked the order as paid and completed without any money being taken.
+- **update:** wePOS Cash and Card no longer appear in WooCommerce › Payments, since they are only used at the register. They still work at the register, and refunds and reports are not affected.
+- **update:** The list of POS payment options can now only be loaded by logged-in POS users.
 
 = v2.0.3 ( November 4, 2026 ) =
 - **fix:** Security fix for Dokan marketplaces: a vendor or vendor staff member can now only take payment for their own store's orders. Before, they could mark other vendors' orders, or the main store's orders, as paid without any payment being collected.
@@ -408,5 +413,8 @@ wePOS uses the Appsero SDK to collect telemetry data (only with user permission)
 Initial version released
 
 ## Upgrade Notice
+= 2.1.0 =
+Security release: please update now. If you have wePOS Pro installed, update it to version 2.1.0 as well.
+
 = 1.3.0 =
 If you have wePos Pro installed, please ensure it is updated to version 1.2.1 or later before upgrading to this version.

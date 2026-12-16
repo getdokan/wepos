@@ -29,7 +29,7 @@ class Manager {
      * A gateway's own settings section is left alone, so its settings page
      * keeps working.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.0
      *
      * @return void
      */
@@ -69,7 +69,7 @@ class Manager {
      * offered on the register. This covers every gateway registered through
      * `wepos_register_gateway`, whatever its own `is_available()` says.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.0
      *
      * @param \WC_Payment_Gateway[] $gateways Available gateways keyed by ID.
      *

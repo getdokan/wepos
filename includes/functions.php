@@ -560,7 +560,7 @@ function wepos_is_frontend() {
  * collects it. They must refuse to run anywhere else (checkout, order-pay,
  * Store API, ...), or customers could mark their own orders as paid.
  *
- * @since WEPOS_SINCE
+ * @since 2.1.0
  *
  * @return bool
  */
@@ -574,7 +574,7 @@ function wepos_is_pos_payment_request() {
 /**
  * Failure result for a POS gateway called outside the register.
  *
- * @since WEPOS_SINCE
+ * @since 2.1.0
  *
  * @return array
  */

@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-04T05:12:26+00:00\n"
+"POT-Creation-Date: 2026-12-16T07:37:16+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wepos\n"
@@ -354,6 +354,10 @@ msgstr ""
 msgid "You do not have access to this resource."
 msgstr ""
 
+#: includes/functions.php:582
+msgid "This payment method is only available at the point of sale."
+msgstr ""
+
 #: includes/Gateways/Cash.php:42
 #: includes/Gateways/Cash.php:67
 #: languages/wepos.php:85
@@ -394,22 +398,22 @@ msgstr ""
 msgid "Pay with cash"
 msgstr ""
 
-#: includes/Gateways/Cash.php:112
+#: includes/Gateways/Cash.php:110
 msgid "Payment collected via cash"
 msgstr ""
 
 #. translators: 1: Cash tendered amount 2: Cash change amount.
-#: includes/Gateways/Cash.php:116
+#: includes/Gateways/Cash.php:114
 #, php-format
 msgid "Cash tendered amount: %1$s, Change amount: %2$s"
 msgstr ""
 
-#: includes/Gateways/Cash.php:145
+#: includes/Gateways/Cash.php:143
 msgid "Refund failed."
 msgstr ""
 
 #. translators: 1: Refund amount, 2: Refund reason
-#: includes/Gateways/Cash.php:150
+#: includes/Gateways/Cash.php:148
 #, php-format
 msgid "Refunded %1$s - Reason: %2$s"
 msgstr ""
@@ -465,16 +469,17 @@ msgstr ""
 msgid "The item %s already out of stock. Please remove this from cart"
 msgstr ""
 
-#: includes/REST/PaymentController.php:76
-#: includes/REST/PaymentController.php:116
+#: includes/REST/PaymentController.php:99
+#: includes/REST/PaymentController.php:160
 msgid "No order found"
 msgstr ""
 
-#: includes/REST/PaymentController.php:80
+#: includes/REST/PaymentController.php:103
+#: includes/REST/PaymentController.php:124
 msgid "Sorry, you cannot access this resources."
 msgstr ""
 
-#: includes/REST/PaymentController.php:128
+#: includes/REST/PaymentController.php:172
 msgid "No payment gateway found for processing this payment"
 msgstr ""
 

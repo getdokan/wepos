@@ -23,7 +23,7 @@ class PaymentController extends \WC_REST_Orders_Controller {
     /**
      * Whether a register payment is being processed right now.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.0
      *
      * @var bool
      */
@@ -35,7 +35,7 @@ class PaymentController extends \WC_REST_Orders_Controller {
      * POS gateways (Cash, Card, ...) complete orders without taking money,
      * so they must only run when the register asks them to.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.0
      *
      * @return bool
      */
@@ -109,7 +109,7 @@ class PaymentController extends \WC_REST_Orders_Controller {
     /**
      * Payment gateways list permission callback
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.0
      *
      * @param \WP_REST_Request $request Full details about the request.
      *
