@@ -16,6 +16,50 @@ class Manager {
         add_action( 'plugins_loaded', [ $this, 'init_gateways' ], 11, 1 );
         add_filter( 'woocommerce_payment_gateways', [ $this, 'payment_gateways' ] );
         add_filter( 'woocommerce_available_payment_gateways', [ $this, 'hide_pos_gateways_outside_register' ], 999 );
+        add_action( 'woocommerce_admin_field_payment_gateways', [ $this, 'hide_pos_gateways_from_payment_settings' ], 1 );
+    }
+
+    /**
+     * Hide POS gateways from the WooCommerce › Payments list.
+     *
+     * They are register-only, so listing them among the store's checkout
+     * methods only confuses shop owners. WooCommerce fires this action right
+     * before it reads the gateway list for the settings screen, so the
+     * gateways stay registered everywhere else (orders, refunds, reports).
+     * A gateway's own settings section is left alone, so its settings page
+     * keeps working.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @return void
+     */
+    public function hide_pos_gateways_from_payment_settings() {
+        global $current_section;
+
+        if ( ! apply_filters( 'wepos_hide_gateways_from_payment_settings', true ) ) {
+            return;
+        }
+
+        $payment_gateways = WC()->payment_gateways();
+
+        if ( ! $payment_gateways || ! is_array( $payment_gateways->payment_gateways ) ) {
+            return;
+        }
+
+        $pos_classes = array_map( 'strtolower', array_keys( $this->available_gateway() ) );
+
+        foreach ( $payment_gateways->payment_gateways as $key => $gateway ) {
+            if ( ! is_object( $gateway ) || ! in_array( strtolower( get_class( $gateway ) ), $pos_classes, true ) ) {
+                continue;
+            }
+
+            // Viewing this gateway's own settings page: keep it.
+            if ( is_string( $current_section ) && in_array( strtolower( $current_section ), [ strtolower( $gateway->id ), strtolower( get_class( $gateway ) ) ], true ) ) {
+                continue;
+            }
+
+            unset( $payment_gateways->payment_gateways[ $key ] );
+        }
     }
 
     /**
