@@ -83,14 +83,7 @@ class Cash extends \WC_Payment_Gateway {
      * @return bool
      */
     public function is_available() {
-        $order          = null;
-        $needs_shipping = false;
-
-        // Test if shipping is needed first.
-        if ( is_page( wc_get_page_id( 'checkout' ) ) ) {
-            return true;
-        }
-
+        // Register-only: never offered on the checkout or order-pay page.
         return parent::is_available() && wepos_is_frontend();
     }
 
@@ -104,6 +97,11 @@ class Cash extends \WC_Payment_Gateway {
      * @throws \WC_Data_Exception
      */
     public function process_payment( $order_id ) {
+        // No money is taken here, so only the register may complete an order.
+        if ( ! wepos_is_pos_payment_request() ) {
+            return wepos_pos_payment_rejected_result();
+        }
+
         $order = wc_get_order( $order_id );
 
         // Mark as processing or on-hold (payment won't be taken until delivery).

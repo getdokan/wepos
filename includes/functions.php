@@ -553,6 +553,44 @@ function wepos_is_frontend() {
     return $hasPermission;
 }
 
+/**
+ * Check whether a POS gateway is being run by the register.
+ *
+ * POS gateways complete the order without taking any money: the cashier
+ * collects it. They must refuse to run anywhere else (checkout, order-pay,
+ * Store API, ...), or customers could mark their own orders as paid.
+ *
+ * @since WEPOS_SINCE
+ *
+ * @return bool
+ */
+function wepos_is_pos_payment_request() {
+    return (bool) apply_filters(
+        'wepos_is_pos_payment_request',
+        \WeDevs\WePOS\REST\PaymentController::is_processing_pos_payment()
+    );
+}
+
+/**
+ * Failure result for a POS gateway called outside the register.
+ *
+ * @since WEPOS_SINCE
+ *
+ * @return array
+ */
+function wepos_pos_payment_rejected_result() {
+    $message = __( 'This payment method is only available at the point of sale.', 'wepos' );
+
+    if ( function_exists( 'wc_add_notice' ) && function_exists( 'WC' ) && WC()->session ) {
+        wc_add_notice( $message, 'error' );
+    }
+
+    return array(
+        'result'  => 'failure',
+        'message' => $message,
+    );
+}
+
 function wepos_get_product_price( $product ) {
     $price = $product->get_price();
 
