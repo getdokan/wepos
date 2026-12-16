@@ -3,7 +3,7 @@ Contributors: tareq1988, wedevs, nizamuddinbabu
 Donate Link: http://tareq.co/donate/
 Tags: pos, point-of-sale, pos plugin, WooCommerce POS, free Pos
 Requires at least: 6.8
-Tested up to: 6.9.4
+Tested up to: 7.2
 WC requires at least: 10.5.0
 WC tested up to: 10.7.0
 Requires PHP: 7.4
