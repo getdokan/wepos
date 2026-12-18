@@ -27,7 +27,8 @@ class Manager {
      * before it reads the gateway list for the settings screen, so the
      * gateways stay registered everywhere else (orders, refunds, reports).
      * A gateway's own settings section is left alone, so its settings page
-     * keeps working.
+     * keeps working. A gateway that supports `wepos_payment_settings` stays
+     * listed, see `is_listed_in_payment_settings()`.
      *
      * @since 2.1.0
      *
@@ -58,8 +59,30 @@ class Manager {
                 continue;
             }
 
+            if ( $this->is_listed_in_payment_settings( $gateway ) ) {
+                continue;
+            }
+
             unset( $payment_gateways->payment_gateways[ $key ] );
         }
+    }
+
+    /**
+     * Whether a POS gateway stays in the WooCommerce › Payments list.
+     *
+     * POS gateways are hidden from that list. One that needs store-level
+     * setup, such as API keys, opts back in by adding `wepos_payment_settings`
+     * to its `$supports`, so shop owners can find its settings. It is still
+     * kept off the website by `hide_pos_gateways_outside_register()`.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param object $gateway Payment gateway.
+     *
+     * @return bool
+     */
+    protected function is_listed_in_payment_settings( $gateway ) {
+        return method_exists( $gateway, 'supports' ) && $gateway->supports( 'wepos_payment_settings' );
     }
 
     /**
