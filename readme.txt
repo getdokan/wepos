@@ -7,7 +7,7 @@ Tested up to: 7.2
 WC requires at least: 10.5.0
 WC tested up to: 10.7.0
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -162,6 +162,12 @@ wePOS uses the Appsero SDK to collect telemetry data (only with user permission)
 5. Intuitive Checkout
 
 ## Changelog
+
+= v2.1.1 ( December 21, 2026 ) =
+- **fix:** Security fix: only shop managers and administrators can now save settings from the classic wePOS settings screen, and only wePOS's own settings can be changed there. Before, a Dokan vendor, a cashier, or anyone else with POS manager access could use it to change other WordPress settings, including user roles, and give themselves administrator access.
+- **fix:** Settings saved from the classic settings screen are now cleaned before they are stored: unknown fields are dropped, scripts are removed from receipt text, and settings saved from the new settings screen are kept.
+- **update:** POS payment methods that need store-level setup, such as API keys, can show their settings in WooCommerce › Payments again so you can configure them. They still never appear at your website checkout.
+- **tweak:** Compatible with WordPress 7.2.
 
 = v2.1.0 ( December 16, 2026 ) =
 - **fix:** Security fix: the wePOS Cash payment option now only works at the POS register. Before, it could show up when customers paid for an order on your website, and choosing it marked the order as paid and completed without any money being taken.

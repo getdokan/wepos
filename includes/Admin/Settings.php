@@ -120,7 +120,7 @@ class Settings {
      * also has registered fields, so a request can never name another option.
      * The Access section is React-only and has no fields, so it never qualifies.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.1
      *
      * @return string[]
      */
@@ -137,7 +137,7 @@ class Settings {
      * one: its own sanitize_callback when it has one, otherwise by field type.
      *
      * @since 1.0.0
-     * @since WEPOS_SINCE Added the `$section` parameter; unregistered fields are dropped.
+     * @since 2.1.1 Added the `$section` parameter; unregistered fields are dropped.
      *
      * @param array  $options Submitted field values, keyed by field name.
      * @param string $section Section (option name) the values belong to.

@@ -75,7 +75,7 @@ class Manager {
      * to its `$supports`, so shop owners can find its settings. It is still
      * kept off the website by `hide_pos_gateways_outside_register()`.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.1
      *
      * @param object $gateway Payment gateway.
      *
