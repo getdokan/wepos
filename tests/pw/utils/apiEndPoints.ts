@@ -8,6 +8,7 @@ export const endPoints = {
 
     // settings
     getWeposSettings: `${SERVER_URL}/wepos/v1/settings`,
+    updateAccessSettings: `${SERVER_URL}/wepos/v1/settings/access`,
     getTaxSettings: `${SERVER_URL}/wepos/v1/taxes`,
 
     // customers
