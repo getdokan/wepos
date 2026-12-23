@@ -7,7 +7,7 @@ Tested up to: 7.2
 WC requires at least: 10.5.0
 WC tested up to: 10.7.0
 Requires PHP: 7.4
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -162,6 +162,12 @@ wePOS uses the Appsero SDK to collect telemetry data (only with user permission)
 5. Intuitive Checkout
 
 ## Changelog
+
+= v2.1.2 ( December 23, 2026 ) =
+- **fix:** Security fix: vendors, cashiers, and shop managers can now only edit customer accounts from the POS. Before, they could change the password or email of any user, including an administrator, and take over that account.
+- **fix:** Only shop managers and administrators can now change a customer's email or password from the POS. Vendors and cashiers can still add customers and edit their name, phone, and address.
+- **fix:** Editing a customer at the POS no longer changes their password, and new customers added at the POS now get a strong random password.
+- **fix:** POS users who are not allowed to view the site's user list can now only see customer accounts, not administrators or other staff.
 
 = v2.1.1 ( December 21, 2026 ) =
 - **fix:** Security fix: only shop managers and administrators can now save settings from the classic wePOS settings screen, and only wePOS's own settings can be changed there. Before, a Dokan vendor, a cashier, or anyone else with POS manager access could use it to change other WordPress settings, including user roles, and give themselves administrator access.
@@ -419,6 +425,9 @@ wePOS uses the Appsero SDK to collect telemetry data (only with user permission)
 Initial version released
 
 ## Upgrade Notice
+= 2.1.2 =
+Security release: please update now. If you have wePOS Pro installed, update it to the latest version as well.
+
 = 2.1.0 =
 Security release: please update now. If you have wePOS Pro installed, update it to version 2.1.0 as well.
 

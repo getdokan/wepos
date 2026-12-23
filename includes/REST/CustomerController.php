@@ -125,7 +125,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
      * Update customer permission checking
      *
      * @since 1.0.5
-     * @since WEPOS_SINCE Requires the target user to be a customer account.
+     * @since 2.1.2 Requires the target user to be a customer account.
      *
      * @param \WP_REST_Request $request The current request.
      *
@@ -165,7 +165,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
     /**
      * Get the roles treated as customer accounts.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.2
      *
      * @return string[]
      */
@@ -182,7 +182,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
      * The target account is restricted instead: every role must be a customer
      * role, and the user must not hold any store or site management capability.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.2
      *
      * @param \WP_User $user User to check.
      *
@@ -223,7 +223,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
      *
      * Users without `list_users` may only read customer accounts and their own.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.2
      *
      * @param \WP_REST_Request $request The current request.
      *
@@ -249,7 +249,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
     /**
      * Limit a customer query to customer accounts.
      *
-     * @since WEPOS_SINCE
+     * @since 2.1.2
      *
      * @param array $prepared_args Array of arguments for WP_User_Query.
      *
