@@ -15,6 +15,7 @@ import {
 } from '@wedevs/plugin-ui';
 import { Customer, BillingAddress } from '../types';
 import { posAPI } from '../api';
+import { generatePassword } from '../utils/helpers';
 
 interface CustomerModalProps {
   isOpen: boolean;
@@ -46,6 +47,10 @@ const CustomerModal: React.FC<CustomerModalProps> = ({
 }) => {
   // Determine if we're in edit mode
   const isEditMode = !!editingCustomer;
+
+  // The server only lets store managers change a customer's email.
+  const isEmailLocked =
+    isEditMode && !(window as any).wepos?.permissions?.edit_customer_login;
 
   // Form state
   const [customerForm, setCustomerForm] = useState<CustomerFormData>({
@@ -152,7 +157,8 @@ const CustomerModal: React.FC<CustomerModalProps> = ({
     try {
       const customerData: Partial<Customer> = {
         email: customerForm.email,
-        password: customerForm.email,
+        // Never sent on edit: it would reset the customer's password.
+        ...(isEditMode ? {} : { password: generatePassword() }),
         first_name: customerForm.first_name,
         last_name: customerForm.last_name,
         username: isEditMode ? editingCustomer!.username : customerForm.email,
@@ -278,6 +284,7 @@ const CustomerModal: React.FC<CustomerModalProps> = ({
           placeholder={__('Email*', 'wepos')}
           value={customerForm.email}
           onChange={(e) => handleFormChange('email', e.target.value)}
+          disabled={isEmailLocked}
           required
         />
 
