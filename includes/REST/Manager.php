@@ -154,10 +154,19 @@ class Manager {
      * Validate Stock in order item
      *
      * @since 1.0.0
+     * @since WEPOS_SINCE Passes through an error returned by an earlier callback.
      *
-     * @return void
+     * @param \WC_Order|\WP_Error $order    The order being saved, or an error.
+     * @param \WP_REST_Request    $request  Request data.
+     * @param bool                $creating True when creating, false when updating.
+     *
+     * @return \WC_Order|\WP_Error
      */
     public function validate_item_stock_before_order( $order, $request, $creating ) {
+        if ( is_wp_error( $order ) ) {
+            return $order;
+        }
+
         $items = $order->get_items();
 
         foreach ( $items as $item ) {
@@ -201,14 +210,14 @@ class Manager {
      *
      * @since WEPOS_LITE_SINCE
      *
-     * @param \WC_Order        $order    The order being saved.
-     * @param \WP_REST_Request $request  Request data.
-     * @param bool             $creating True when creating, false when updating.
+     * @param \WC_Order|\WP_Error $order    The order being saved, or an error.
+     * @param \WP_REST_Request    $request  Request data.
+     * @param bool                $creating True when creating, false when updating.
      *
-     * @return \WC_Order
+     * @return \WC_Order|\WP_Error
      */
     public function convert_inclusive_line_totals( $order, $request, $creating ) {
-        if ( empty( $request['line_items'] ) || ! wc_tax_enabled() || ! wc_prices_include_tax() ) {
+        if ( is_wp_error( $order ) || empty( $request['line_items'] ) || ! wc_tax_enabled() || ! wc_prices_include_tax() ) {
             return $order;
         }
 
