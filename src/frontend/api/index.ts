@@ -471,7 +471,7 @@ const customersAPI = {
     customerData: Partial<Customer>,
   ): Promise<Customer> => {
     const response = await apiFetch({
-      path: `${API_BASE.WC}/customers/${id}`,
+      path: `${API_BASE.WEPOS}/customers/${id}`,
       method: 'PUT',
       data: customerData,
     });

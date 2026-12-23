@@ -1,6 +1,14 @@
 import { POSProduct } from '../types';
 
 /**
+ * Generate a random password for an account created from the POS.
+ */
+export const generatePassword = (): string =>
+    Array.from( window.crypto.getRandomValues( new Uint8Array( 16 ) ), ( byte ) =>
+        byte.toString( 16 ).padStart( 2, '0' )
+    ).join( '' );
+
+/**
  * Apply thousand-grouping to an integer string based on the chosen style.
  *
  * - thousand: 123,456,789  (groups of 3)

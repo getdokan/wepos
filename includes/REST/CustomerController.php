@@ -60,7 +60,7 @@ class CustomerController extends \WC_REST_Customers_Controller {
             array(
                 'methods'             => \WP_REST_Server::READABLE,
                 'callback'            => array( $this, 'get_customer' ),
-                'permission_callback' => array( $this, 'get_customers_permissions_check' ),
+                'permission_callback' => array( $this, 'get_customer_permissions_check' ),
                 'args'                => array_merge(
                     array(
                         'id' => array(
@@ -125,14 +125,78 @@ class CustomerController extends \WC_REST_Customers_Controller {
      * Update customer permission checking
      *
      * @since 1.0.5
+     * @since WEPOS_SINCE Requires the target user to be a customer account.
+     *
+     * @param \WP_REST_Request $request The current request.
      *
      * @return bool|\WP_Error
      */
-    public function update_customer_permission_callback() {
+    public function update_customer_permission_callback( $request ) {
         $can_update = wepos_current_user_can_manage() && current_user_can( 'create_customers' );
 
         if ( ! $can_update ) {
             return new \WP_Error( 'wepos_rest_cannot_update', __( 'Sorry, you are not allowed to update customers.', 'wepos' ), array( 'status' => rest_authorization_required_code() ) );
+        }
+
+        // Read the ID the same way update_item() does: a body param overrides the URL one.
+        $user = get_userdata( absint( $request['id'] ) );
+
+        if ( ! $user ) {
+            return new \WP_Error( 'wepos_rest_invalid_customer_id', __( 'Invalid customer ID.', 'wepos' ), array( 'status' => 404 ) );
+        }
+
+        if ( ! $this->is_customer_account( $user ) ) {
+            return new \WP_Error( 'wepos_rest_cannot_update', __( 'Sorry, only customer accounts can be updated from here.', 'wepos' ), array( 'status' => rest_authorization_required_code() ) );
+        }
+
+        // Password and email control who can log in as the customer, so only
+        // store managers may change them. An unchanged email is accepted, as
+        // the edit forms send the whole customer.
+        $changes_login = isset( $request['password'] )
+            || ( isset( $request['email'] ) && 0 !== strcasecmp( (string) $request['email'], $user->user_email ) );
+
+        if ( $changes_login && ! current_user_can( 'manage_woocommerce' ) ) {
+            return new \WP_Error( 'wepos_rest_cannot_update_login', __( 'Sorry, only a store manager can change the email or password of a customer.', 'wepos' ), array( 'status' => rest_authorization_required_code() ) );
+        }
+
+        return true;
+    }
+
+    /**
+     * Get the roles treated as customer accounts.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @return string[]
+     */
+    protected function get_customer_roles() {
+        /** This filter is documented in WooCommerce's WC_REST_Customers_Controller. */
+        return (array) apply_filters( 'woocommerce_rest_customer_allowed_roles', array( 'customer', 'subscriber' ) );
+    }
+
+    /**
+     * Check whether a user is a plain customer account.
+     *
+     * POS operators such as vendors may update customers without holding
+     * `edit_users`, so WooCommerce's own permission check can't be used here.
+     * The target account is restricted instead: every role must be a customer
+     * role, and the user must not hold any store or site management capability.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WP_User $user User to check.
+     *
+     * @return bool
+     */
+    protected function is_customer_account( $user ) {
+        if ( empty( $user->roles ) || array_diff( $user->roles, $this->get_customer_roles() ) ) {
+            return false;
+        }
+
+        foreach ( array( 'manage_options', 'manage_woocommerce', 'manage_wepos', 'edit_users' ) as $cap ) {
+            if ( user_can( $user, $cap ) ) {
+                return false;
+            }
         }
 
         return true;
@@ -152,6 +216,52 @@ class CustomerController extends \WC_REST_Customers_Controller {
         }
 
         return true;
+    }
+
+    /**
+     * Get a single customer permission checking
+     *
+     * Users without `list_users` may only read customer accounts and their own.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param \WP_REST_Request $request The current request.
+     *
+     * @return bool|\WP_Error
+     */
+    public function get_customer_permissions_check( $request ) {
+        $can_view = $this->get_customers_permissions_check();
+
+        if ( is_wp_error( $can_view ) || current_user_can( 'list_users' ) ) {
+            return $can_view;
+        }
+
+        $user = get_userdata( absint( $request['id'] ) );
+
+        // An unknown ID is left to get_item(), which returns a 404.
+        if ( $user && get_current_user_id() !== $user->ID && ! $this->is_customer_account( $user ) ) {
+            return new \WP_Error( 'wepos_rest_cannot_view', __( 'Sorry, you are not allowed to view this user.', 'wepos' ), array( 'status' => rest_authorization_required_code() ) );
+        }
+
+        return true;
+    }
+
+    /**
+     * Limit a customer query to customer accounts.
+     *
+     * @since WEPOS_SINCE
+     *
+     * @param array $prepared_args Array of arguments for WP_User_Query.
+     *
+     * @return array
+     */
+    public function limit_to_customer_roles( $prepared_args ) {
+        $customer_roles = $this->get_customer_roles();
+
+        $prepared_args['role__in']     = $customer_roles;
+        $prepared_args['role__not_in'] = array_values( array_diff( array_keys( wp_roles()->roles ), $customer_roles ) );
+
+        return $prepared_args;
     }
 
     /**
@@ -214,7 +324,17 @@ class CustomerController extends \WC_REST_Customers_Controller {
             add_action( 'pre_user_query', array( $this, 'extend_user_query_search' ) );
         }
 
+        // Listing other users needs `list_users`, as in WooCommerce's own endpoint.
+        $customers_only = ! current_user_can( 'list_users' );
+        if ( $customers_only ) {
+            add_filter( 'woocommerce_rest_customer_query', array( $this, 'limit_to_customer_roles' ), 20 );
+        }
+
         $response = $this->get_items( $request );
+
+        if ( $customers_only ) {
+            remove_filter( 'woocommerce_rest_customer_query', array( $this, 'limit_to_customer_roles' ), 20 );
+        }
 
         if ( $has_search || $has_custom_sort ) {
             remove_filter( 'woocommerce_rest_customer_query', array( $this, 'extend_customer_search' ), 10 );

@@ -197,6 +197,7 @@ class ReactAssets
                 'dev_mode' => $is_dev,
                 'permissions' => [
                     'create_customers' => current_user_can( 'create_customers' ),
+                    'edit_customer_login' => current_user_can( 'manage_woocommerce' ),
                 ],
             ]
         );

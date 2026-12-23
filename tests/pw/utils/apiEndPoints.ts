@@ -14,6 +14,7 @@ export const endPoints = {
     // customers
     getAllCustomers: `${SERVER_URL}/wepos/v1/customers`,
     createCustomer: `${SERVER_URL}/wepos/v1/customers`,
+    updateCustomer: (customerId: string) => `${SERVER_URL}/wepos/v1/customers/${customerId}`,
 
     // coupons
     getAllCoupons: `${SERVER_URL}/wepos/v1/coupons`,
