@@ -88,6 +88,16 @@ const INTERNAL_ORDER_META_KEYS = new Set([
   '_wepos_outlet_id',
 ]);
 
+// Set by the server; wePOS Pro refuses it from vendors and cashiers.
+const SERVER_ORDER_META_KEYS = new Set(['_dokan_vendor_id']);
+
+// A held order can be restored by wePOS or by wePOS Pro, so server-owned meta is
+// dropped here, where the request is built, instead of on restore.
+const getCustomOrderMeta = (metaData: any[]) =>
+  metaData
+    .filter((m) => m.key.trim() !== '' && !SERVER_ORDER_META_KEYS.has(m.key))
+    .map((m) => ({ key: m.key, value: m.value }));
+
 const getOrderMetaValue = (order: Order, key: string): string => {
   const meta = order.meta_data?.find((item) => item.key === key);
   return meta?.value === undefined || meta?.value === null
@@ -806,10 +816,7 @@ const HomePage: React.FC = () => {
             value: changeAmount().toString(),
           },
           ...getPosSessionMeta(),
-          ...metaData.filter((m: any) => m.key.trim() !== '').map((m: any) => ({
-            key: m.key,
-            value: m.value,
-          })),
+          ...getCustomOrderMeta(metaData),
         ],
       };
 
@@ -1137,10 +1144,7 @@ const HomePage: React.FC = () => {
         { key: '_wepos_is_pos_order', value: true },
         { key: '_wepos_tax_based_on', value: settings?.woo_tax?.wc_tax_based_on || 'base' },
         ...getPosSessionMeta(),
-        ...metaData.filter((m: any) => m.key.trim() !== '').map((m: any) => ({
-          key: m.key,
-          value: m.value,
-        })),
+        ...getCustomOrderMeta(metaData),
       ],
       // Set order currency: cart override > outlet settings > WC default (omitted)
       ...(orderCurrency || settings?.woo_general?.currency
