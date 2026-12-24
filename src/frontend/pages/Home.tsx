@@ -37,6 +37,7 @@ import {
   pickRegularDisplayPrice,
   pickSaleDisplayPrice,
   toFiniteNumber,
+  toPriceDecimals,
   truncateTitle,
 } from '../utils/helpers';
 
@@ -194,7 +195,7 @@ const buildRestoredCartState = (
       id: line.id,
       name: line.name,
       type: 'fee' as const,
-      value: Math.abs(parseFloat(line.total || '0')).toFixed(2),
+      value: toPriceDecimals(Math.abs(parseFloat(line.total || '0'))),
       fee_type: 'fixed' as const,
       tax_status: line.tax_status || 'none',
       tax_class: line.tax_class || '',
@@ -949,8 +950,8 @@ const HomePage: React.FC = () => {
         const unitPrice = item.on_sale ? rawSale : rawRegular;
         const lineItem: any = {
           quantity: item.quantity,
-          subtotal: (unitPrice * item.quantity).toFixed(2),
-          total: (unitPrice * item.quantity).toFixed(2),
+          subtotal: toPriceDecimals(unitPrice * item.quantity),
+          total: toPriceDecimals(unitPrice * item.quantity),
         };
         if (item.product_id === 0) {
           // Misc/custom product: send name + price, no product_id.
@@ -1018,8 +1019,8 @@ const HomePage: React.FC = () => {
         const feeItem: any = {
           name: fee.name,
           total: fee.fee_type === 'percent'
-            ? ((subtotal * feeValue) / 100).toFixed(2)
-            : feeValue.toFixed(2),
+            ? toPriceDecimals((subtotal * feeValue) / 100)
+            : toPriceDecimals(feeValue),
           tax_status: fee.tax_status,
           tax_class: fee.tax_class,
         };
@@ -1038,7 +1039,7 @@ const HomePage: React.FC = () => {
           : discount.value;
         const feeItem: any = {
           name: discount.name || __('Discount', 'wepos'),
-          total: (-Math.abs(discountTotal)).toFixed(2),
+          total: toPriceDecimals(-Math.abs(discountTotal)),
           tax_status: discount.tax_status || 'none',
           tax_class: discount.tax_class || '',
         };
