@@ -41,4 +41,22 @@ test.describe('products api test', () => {
         expect(responseBody).toBeTruthy();
         expect(responseBody).toMatchSchema(schemas.productsSchema.productSchema);
     });
+
+    for (const stockStatus of ['outofstock', 'onbackorder']) {
+        test(`keep the ${stockStatus} status of a product that does not track stock`, { tag: ['@lite'] }, async () => {
+            const [, unmanagedProductId] = await apiUtils.createProduct({ ...payloads.createProduct(), manage_stock: false, stock_status: stockStatus });
+
+            const created = await apiUtils.getSingleProduct(unmanagedProductId);
+            expect(created.manage_stock).toBe(false);
+            expect(created.stock_status).toBe(stockStatus);
+
+            const [response] = await apiUtils.put(endPoints.wc.updateProduct(unmanagedProductId), { data: payloads.updateProduct() });
+            expect(response.ok()).toBeTruthy();
+
+            const updated = await apiUtils.getSingleProduct(unmanagedProductId);
+            expect(updated.stock_status).toBe(stockStatus);
+
+            await apiUtils.deleteProduct(unmanagedProductId);
+        });
+    }
 });
