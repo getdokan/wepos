@@ -975,6 +975,16 @@ const HomePage: React.FC = () => {
           lineItem.product_id = item.product_id;
           if (item.variation_id) {
             lineItem.variation_id = item.variation_id;
+            // The cashier's picks for "Any" attributes; Manager.php turns them into
+            // the attribute meta WC checkout writes (e.g. pa_size => m).
+            if (item.attribute?.length) {
+              lineItem.meta_data = [
+                {
+                  key: '_wepos_selected_attributes',
+                  value: JSON.stringify(item.attribute),
+                },
+              ];
+            }
           }
         }
         // Match to existing server line item — by stored line id first (restored
