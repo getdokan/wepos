@@ -36,8 +36,11 @@ const LayoutContent: React.FC<LayoutProps> = ({ children }) => {
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
+    // Size to the visible viewport (dvh), not 100vh, and cancel plugin-ui's
+    // min-h-screen: on phones 100vh includes the area behind the browser
+    // toolbar, which hides the bottom Products/Cart tab bar.
     <PUILayout
-      className="bg-background h-screen fixed inset-0 overflow-hidden"
+      className="bg-background h-dvh min-h-0 fixed inset-0 overflow-hidden"
       defaultSidebarOpen={false}
       namespace='wepos'
     >
