@@ -584,6 +584,10 @@ class Common {
      * logic while treating a stock quantity > 0 as "in stock" regardless of
      * fractional precision.
      *
+     * Products that do not track stock quantity are left alone: their
+     * stock status is chosen by the store owner (or, for variable products,
+     * synced from the variations by WooCommerce) and must not be overwritten.
+     *
      * @since 1.5.0
      *
      * @param \WC_Product $product
@@ -592,7 +596,6 @@ class Common {
      */
     public function recalc_decimal_stock_status( $product ): void {
         if ( ! $product->get_manage_stock() ) {
-            $product->set_stock_status( 'instock' );
             return;
         }
 
